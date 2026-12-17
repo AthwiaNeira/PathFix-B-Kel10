@@ -1,0 +1,52 @@
+<h1><%= gameMeta.name %> — <%= gameMeta.caseStudy %></h1>
+<p><%= gameMeta.guide.welcomeMessage %></p>
+
+<h2>Tambah Pemain Baru</h2>
+<form action="/players" method="POST">
+  <input type="text" name="name" placeholder="Nama pemain" required />
+  <input type="text" name="note" placeholder="Kelas / NIM (opsional)" />
+  <button type="submit">Tambah</button>
+</form>
+
+<h2>Daftar Pemain</h2>
+<% if (players.length === 0) { %>
+  <p>Belum ada pemain terdaftar.</p>
+<% } else { %>
+  <table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nama & Catatan (Edit)</th>
+        <th>Total Percobaan</th>
+        <th>Main / Hasil</th>
+        <th>Hapus</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% players.forEach((p) => { %>
+        <tr>
+          <td><%= p.id %></td>
+          <td>
+            <form action="/players/<%= p.id %>/update" method="POST">
+              <input type="text" name="name" value="<%= p.name %>" required />
+              <input type="text" name="note" value="<%= p.note %>" />
+              <button type="submit">Simpan</button>
+            </form>
+          </td>
+          <td><%= p.attempts ? p.attempts.length : 0 %></td>
+          <td>
+            <a href="/players/<%= p.id %>/mission/1">M1</a> |
+            <a href="/players/<%= p.id %>/mission/2">M2</a> |
+            <a href="/players/<%= p.id %>/mission/3">M3</a> |
+            <a href="/players/<%= p.id %>/results">Results (M4)</a>
+          </td>
+          <td>
+            <form action="/players/<%= p.id %>/delete" method="POST">
+              <button type="submit">Hapus</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+<% } %>

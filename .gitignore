@@ -1,0 +1,4 @@
+node_modules/
+*.sqlite
+exports/*.txt
+exports/*.json

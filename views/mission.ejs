@@ -1,0 +1,68 @@
+<h1><%= mission.title %></h1>
+<p>Pemain: <strong><%= player.name %></strong> | <a href="/players/<%= player.id %>/results">Lihat Evaluasi (M4)</a></p>
+<p><%= mission.story %></p>
+<p><strong>Tujuan:</strong> <%= mission.objective %></p>
+
+<% if (mission.constraint) { %>
+  <p><strong>Batasan Manajemen:</strong> <%= mission.constraint.requiredDept %> wajib di <%= mission.constraint.positionLabel %> (indeks <%= mission.constraint.positionIndex %>).</p>
+<% } %>
+
+<h3>Matriks Material Handling Load (<%= mission.grid.rows %>×<%= mission.grid.cols %>)</h3>
+<table border="1" cellpadding="5" cellspacing="0">
+  <thead>
+    <tr>
+      <th>Area</th>
+      <% departments.forEach((d) => { %>
+        <th><%= d.id %></th>
+      <% }) %>
+    </tr>
+  </thead>
+  <tbody>
+    <% departments.forEach((row) => { %>
+      <tr>
+        <th><%= row.id %> (<%= row.name %>)</th>
+        <% departments.forEach((col) => { %>
+          <td><%= row.id === col.id ? "-" : ((mission.flows[row.id] && mission.flows[row.id][col.id]) || 0) %></td>
+        <% }) %>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>
+
+<h3>Input Layout (Sementara untuk Tes Backend)</h3>
+<p>Masukkan urutan kode dipisah koma (total <%= mission.grid.rows * mission.grid.cols %> slot). Contoh M1: <code>R,Q,S,D,K,P</code> | M2: <code>R,Q,T,S,P,L,H,K,D</code> | M3: <code>R,Q,T,S,P,L,H,D,K</code></p>
+<form action="/players/<%= player.id %>/mission/<%= mission.id %>/check" method="POST">
+  <input
+    type="text"
+    name="layout"
+    size="40"
+    value="<%= currentLayout.filter((x) => x !== null).length === currentLayout.length ? currentLayout.join(',') : '' %>"
+    placeholder="R,Q,S,D,K,P"
+    required
+  />
+  <input type="hidden" name="hintsUsed" value="0" />
+  <button type="submit">Check Layout</button>
+</form>
+
+<% if (errorMessage) { %>
+  <p><strong>Error:</strong> <%= errorMessage %></p>
+<% } %>
+
+<% if (evaluation) { %>
+  <h3>Hasil Evaluasi</h3>
+  <ul>
+    <li>Status Constraint: <strong><%= evaluation.constraintStatus %></strong></li>
+    <li>Load-Distance Score: <strong><%= evaluation.loadDistanceScore %></strong> (Optimal: <%= evaluation.optimalLoadDistance %>)</li>
+    <li>Nonadjacent Load: <%= evaluation.nonadjacentLoad %> (Optimal: <%= evaluation.optimalNonadjacent %>)</li>
+    <li>Efisiensi: <%= evaluation.efficiency %>%</li>
+    <li>Smart Feedback: <%= evaluation.smartFeedback %></li>
+  </ul>
+<% } %>
+
+<h3>Navigasi Mission</h3>
+<p>
+  <a href="/players/<%= player.id %>/mission/1">Mission 1</a> |
+  <a href="/players/<%= player.id %>/mission/2">Mission 2</a> |
+  <a href="/players/<%= player.id %>/mission/3">Mission 3</a> |
+  <a href="/players/<%= player.id %>/results">Mission 4 (Results)</a>
+</p>

@@ -1,0 +1,164 @@
+{
+  "gameMeta": {
+    "name": "PATHFIX",
+    "subtitle": "Facility Layout Planning Simulation Game",
+    "tagline": "Plan the Space. Improve the Flow.",
+    "caseStudy": "NusaKirim Fulfillment",
+    "location": "Cikarang, Jawa Barat",
+    "isFictionalCaseStudy": true,
+    "caseStudyNote": "NusaKirim Fulfillment merupakan perusahaan fiktif. Seluruh data operasional merupakan simulasi untuk kebutuhan pembelajaran Facilities Engineering.",
+    "frontRowNote": "Baris paling bawah (indeks 6, 7, 8) adalah sisi depan / loading dock utama.",
+    "guide": {
+      "name": "Engineer Raka",
+      "role": "Senior Industrial Engineer",
+      "welcomeMessage": "Halo! Selamat datang di NusaKirim Fulfillment. Saya Raka, senior engineer yang akan membimbingmu sebagai Junior Facility Planner. Analisis datanya dulu sebelum menentukan posisi setiap area. Ready to become a Facility Planner?"
+    }
+  },
+  "departments": [
+    { "id": "R", "name": "Receiving", "function": "Menerima barang dari supplier dan klien." },
+    { "id": "Q", "name": "Quality Inspection", "function": "Memeriksa kondisi dan kesesuaian barang." },
+    { "id": "S", "name": "Storage", "function": "Menyimpan barang sebelum diproses." },
+    { "id": "P", "name": "Picking", "function": "Mengambil barang berdasarkan pesanan." },
+    { "id": "K", "name": "Packing", "function": "Mengemas barang sebelum dikirim." },
+    { "id": "D", "name": "Dispatch", "function": "Menyiapkan barang untuk pengiriman." },
+    { "id": "T", "name": "Returns Processing", "function": "Memproses barang yang dikembalikan pelanggan." },
+    { "id": "L", "name": "Repack & Relabel", "function": "Melakukan pengemasan dan pelabelan ulang." },
+    { "id": "H", "name": "Special Handling", "function": "Menangani barang yang membutuhkan perlakuan khusus." }
+  ],
+  "missions": [
+    {
+      "id": 1,
+      "title": "Mission 1 – The First Warehouse Layout",
+      "type": "standard",
+      "symmetric": true,
+      "story": "Hari pertama bekerja di NusaKirim Fulfillment. Perusahaan membuka gudang baru dengan enam area operasional utama dan grid 2×3. Analisis data material handling load satu shift lalu susun tata letak agar total beban perpindahan berbobot jarak (Load-Distance) serendah mungkin.",
+      "objective": "Minimalkan Load-Distance Score (Σ Fij × Dij) untuk 6 area operasional pada grid 2×3.",
+      "briefing": [
+        "Hari ini kita akan merancang gudang pertama NusaKirim.",
+        "Perhatikan tabel material handling load dan cari pasangan area dengan angka perpindahan paling kuat.",
+        "Pikirkan alur aktivitas gudang dari barang diterima sampai dikirim."
+      ],
+      "hints": [
+        "Perhatikan terlebih dahulu pasangan area yang memiliki jumlah perpindahan material paling tinggi.",
+        "Coba perhatikan hubungan berantai antara Receiving (R), Quality Inspection (Q), dan Storage (S). Apakah ada pola aktivitas yang bisa kamu manfaatkan?",
+        "Susun area yang saling terhubung kuat membentuk rangkaian bersebelahan agar jarak Manhattan tetap 1 dan tidak melompat ke jarak 2 atau 3."
+      ],
+      "grid": { "rows": 2, "cols": 3 },
+      "deptIds": ["R", "Q", "S", "P", "K", "D"],
+      "newDeptIds": [],
+      "isHypothetical": true,
+      "scenarioNote": "Data simulasi material handling load satu shift (6 area, grid 2×3, matriks simetris).",
+      "changedFlows": [],
+      "flows": {
+        "R": { "Q": 90, "S": 25 },
+        "Q": { "R": 90, "S": 70, "P": 10 },
+        "S": { "R": 25, "Q": 70, "P": 110, "K": 15 },
+        "P": { "Q": 10, "S": 110, "K": 100, "D": 10 },
+        "K": { "S": 15, "P": 100, "D": 120 },
+        "D": { "P": 10, "K": 120 }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Mission 2 – The Business Expansion",
+      "type": "standard",
+      "symmetric": true,
+      "story": "NusaKirim mendapat kontrak baru sehingga volume pesanan meningkat pesat. Manajemen memperluas gudang dari grid 2×3 menjadi 3×3 dan menambah tiga area baru: Returns Processing (T), Repack & Relabel (L), dan Special Handling (H). Rancang ulang seluruh tata letak sesuai matriks terbaru.",
+      "objective": "Atur ulang 9 area pada grid 3×3 untuk meminimalkan Load-Distance Score setelah ekspansi fasilitas.",
+      "briefing": [
+        "Perusahaan berkembang pesat sehingga aktivitas gudang kini melibatkan 9 area operasional.",
+        "Tidak cukup menempelkan 3 area baru di layout lama—hubungan antararea sudah berubah semua.",
+        "Identifikasi kelompok aktivitas yang saling terhubung kuat sebelum menempatkan area."
+      ],
+      "hints": [
+        "Identifikasi terlebih dahulu area mana yang menjadi pusat penghubung ke banyak area lain.",
+        "Perhatikan cluster baru: Returns Processing (T) berhubungan kuat dengan Repack & Relabel (L) dan Quality Inspection (Q), sedangkan Special Handling (H) aktif ke Packing (K) dan Storage (S).",
+        "Tempatkan area dengan jumlah koneksi beban terbesar di posisi yang lebih sentral agar total jarak ke tetangganya tetap pendek."
+      ],
+      "grid": { "rows": 3, "cols": 3 },
+      "deptIds": ["R", "Q", "S", "P", "K", "D", "T", "L", "H"],
+      "newDeptIds": ["T", "L", "H"],
+      "isHypothetical": true,
+      "scenarioNote": "Data simulasi satu shift setelah ekspansi (9 area, grid 3×3, matriks simetris).",
+      "changedFlows": [
+        { "from": "R", "to": "Q", "before": 90, "after": 120 },
+        { "from": "R", "to": "S", "before": 25, "after": 35 },
+        { "from": "Q", "to": "S", "before": 70, "after": 95 },
+        { "from": "Q", "to": "P", "before": 10, "after": 15 },
+        { "from": "S", "to": "P", "before": 110, "after": 140 },
+        { "from": "S", "to": "K", "before": 15, "after": 25 },
+        { "from": "P", "to": "K", "before": 100, "after": 130 },
+        { "from": "P", "to": "D", "before": 10, "after": 15 },
+        { "from": "K", "to": "D", "before": 120, "after": 160 }
+      ],
+      "flows": {
+        "R": { "Q": 120, "S": 35 },
+        "Q": { "R": 120, "S": 95, "P": 15, "T": 55, "H": 30 },
+        "S": { "R": 35, "Q": 95, "P": 140, "K": 25, "T": 20, "L": 35, "H": 65 },
+        "P": { "Q": 15, "S": 140, "K": 130, "D": 15, "H": 25 },
+        "K": { "S": 25, "P": 130, "D": 160, "L": 70, "H": 75 },
+        "D": { "P": 15, "K": 160 },
+        "T": { "Q": 55, "S": 20, "L": 80, "H": 10 },
+        "L": { "S": 35, "K": 70, "T": 80 },
+        "H": { "Q": 30, "S": 65, "P": 25, "K": 75, "T": 10 }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Mission 3 – Management's Request",
+      "type": "constrained",
+      "symmetric": true,
+      "story": "Setelah evaluasi ekspansi, manajemen menetapkan satu syarat infrastruktur: area Dispatch (D) wajib tetap berada di Front Center (baris paling bawah, kotak tengah / indeks 7) karena sudah terhubung dengan loading dock utama dan jalur conveyor. Susun 8 area lainnya pada grid 3×3 menggunakan data Mission 2.",
+      "objective": "Penuhi syarat Dispatch di Front Center (kotak 7) sekaligus minimalkan Load-Distance Score pada grid 3×3.",
+      "briefing": [
+        "Loading dock utama dan jalur conveyor sudah terintegrasi di posisi Front Center.",
+        "Area Dispatch (D) wajib diletakkan di kotak bawah-tengah dan tidak boleh dipindahkan.",
+        "Susun ulang 8 area lainnya agar total Load-Distance tetap serendah mungkin."
+      ],
+      "hints": [
+        "Kunci posisi Dispatch (D) di Front Center terlebih dahulu, lalu cek area mana yang paling sering mengirim barang ke Dispatch.",
+        "Pasangan terbesar ke Dispatch adalah Packing (K) sebesar 160 perpindahan. Jarak berapa yang harus kamu jaga di antara keduanya?",
+        "Letakkan Packing (K) tepat menempel dengan Dispatch (D), lalu arahkan alur ke Picking (P), Storage (S), serta area pendukung di sekitar tengah gudang."
+      ],
+      "grid": { "rows": 3, "cols": 3 },
+      "deptIds": ["R", "Q", "S", "P", "K", "D", "T", "L", "H"],
+      "newDeptIds": ["T", "L", "H"],
+      "isHypothetical": true,
+      "scenarioNote": "Menggunakan matriks 9×9 simulasi Mission 2 ditambah batasan posisi wajib dari manajemen.",
+      "changedFlows": [
+        { "from": "R", "to": "Q", "before": 90, "after": 120 },
+        { "from": "R", "to": "S", "before": 25, "after": 35 },
+        { "from": "Q", "to": "S", "before": 70, "after": 95 },
+        { "from": "Q", "to": "P", "before": 10, "after": 15 },
+        { "from": "S", "to": "P", "before": 110, "after": 140 },
+        { "from": "S", "to": "K", "before": 15, "after": 25 },
+        { "from": "P", "to": "K", "before": 100, "after": 130 },
+        { "from": "P", "to": "D", "before": 10, "after": 15 },
+        { "from": "K", "to": "D", "before": 120, "after": 160 }
+      ],
+      "flows": {
+        "R": { "Q": 120, "S": 35 },
+        "Q": { "R": 120, "S": 95, "P": 15, "T": 55, "H": 30 },
+        "S": { "R": 35, "Q": 95, "P": 140, "K": 25, "T": 20, "L": 35, "H": 65 },
+        "P": { "Q": 15, "S": 140, "K": 130, "D": 15, "H": 25 },
+        "K": { "S": 25, "P": 130, "D": 160, "L": 70, "H": 75 },
+        "D": { "P": 15, "K": 160 },
+        "T": { "Q": 55, "S": 20, "L": 80, "H": 10 },
+        "L": { "S": 35, "K": 70, "T": 80 },
+        "H": { "Q": 30, "S": 65, "P": 25, "K": 75, "T": 10 }
+      },
+      "constraint": {
+        "requiredDept": "D",
+        "positionIndex": 7,
+        "positionLabel": "Front Center (baris paling bawah, kotak tengah dekat loading dock utama)"
+      }
+    }
+  ],
+  "finalEvaluation": {
+    "id": 4,
+    "title": "Mission 4 – Final Operational Review",
+    "description": "Rangkuman performa dan keputusan tata letak pemain dari Mission 1 sampai Mission 3.",
+    "finalMessage": "Kerja bagus! Seorang Industrial Engineer selalu menganalisis data aliran, jarak perpindahan, sekaligus batasan fasilitas sebelum mengambil keputusan.",
+    "comparisonWarning": "Skor Mission 1 (6 area, grid 2×3), Mission 2 (9 area, grid 3×3), dan Mission 3 (9 area + batasan Dispatch di Front Center) tidak boleh dibandingkan langsung seolah kondisi soalnya sama."
+  }
+}
