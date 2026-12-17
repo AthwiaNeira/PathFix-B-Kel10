@@ -6,9 +6,9 @@ Pemain berperan sebagai Junior Facility Planner di **NusaKirim Fulfillment** (st
 
 ## Anggota Kelompok
 
-- **Orang 1 (Backend & Database):** Muhammad Fahri Abdillah - 2610312064
-- **Orang 2 (Game Logic & Algoritma OOP):** Andi Chika Almira Aurora - 2610312061
-- **Orang 3 (Frontend EJS, Interaksi & Dokumen):** Athwia Neira Anargya Maulana - 2610312057
+- **Anggota 1 (Backend & Database):** Muhammad Fahri Abdillah - 2610312064
+- **Anggota 2 (Game Logic & Algoritma OOP):** Andi Chika Almira Aurora - 2610312061
+- **Anggota 3 (Frontend EJS, Interaksi & Dokumen):** Athwia Neira Anargya Maulana - 2610312057
 
 ## Teknologi
 
