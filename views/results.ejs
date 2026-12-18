@@ -1,9 +1,523 @@
-<h1>Mission 4: Final Operational Review</h1>
-<div id="laporan"></div>
+<%
+  const deptMap = {
+    R: 'Receiving', Q: 'Quality Inspection', S: 'Storage',
+    P: 'Picking', K: 'Packing', D: 'Dispatch',
+    T: 'Returns Processing', L: 'Repack & Relabel', H: 'Special Handling'
+  };
+  const missionMeta = [
+    { num: 1, code: 'M1', short: 'First Warehouse Layout', tone: 'coral' },
+    { num: 2, code: 'M2', short: 'Business Expansion', tone: 'teal' },
+    { num: 3, code: 'M3', short: "Management's Request", tone: 'yellow' }
+  ];
+  const missions = (finalEval && Array.isArray(finalEval.missions)) ? finalEval.missions : [];
+  const completedMissions = missions.filter(function (m) {
+    return m && m.loadDistanceScore !== null && m.loadDistanceScore !== undefined;
+  });
+  const hasAnyMission = completedMissions.length > 0;
+  const exportedName = (typeof exportedFile !== 'undefined' && exportedFile) ? String(exportedFile) : null;
+  const avgEff = hasAnyMission
+    ? Math.round(completedMissions.reduce(function (s, m) { return s + (Number(m.efficiency) || 0); }, 0) / completedMissions.length)
+    : 0;
+  let grade = 'C', gradeLabel = 'Perlu Optimasi', gradeTone = 'coral';
+  if (avgEff >= 95) { grade = 'S'; gradeLabel = 'Master Planner'; gradeTone = 'teal'; }
+  else if (avgEff >= 85) { grade = 'A'; gradeLabel = 'Sangat Efisien'; gradeTone = 'teal'; }
+  else if (avgEff >= 70) { grade = 'B'; gradeLabel = 'Analisis Baik'; gradeTone = 'yellow'; }
+  const m2 = missions[1] || null;
+  const m3 = missions[2] || null;
+  const listAttempts = Array.isArray(attempts) ? attempts : [];
+  const totalHintsUsed = listAttempts.reduce(function (s, a) { return s + (Number(a.hintsUsed) || 0); }, 0);
+  const rakaSvg =
+    '<svg viewBox="0 0 120 120" width="54" height="54">' +
+    '<circle cx="60" cy="60" r="52" fill="#FFFBF0"/>' +
+    '<path d="M24 106 C26 83 40 77 60 77 C80 77 94 83 96 106 Z" fill="#F04A2B" stroke="#1D2B64" stroke-width="3.2"/>' +
+    '<rect x="40" y="80" width="7" height="25" fill="#F5B700" stroke="#1D2B64" stroke-width="2"/>' +
+    '<rect x="73" y="80" width="7" height="25" fill="#F5B700" stroke="#1D2B64" stroke-width="2"/>' +
+    '<rect x="52" y="66" width="16" height="14" rx="4" fill="#F2C6A0" stroke="#1D2B64" stroke-width="2.5"/>' +
+    '<circle cx="60" cy="52" r="20" fill="#F2C6A0" stroke="#1D2B64" stroke-width="3"/>' +
+    '<rect x="45" y="47" width="12" height="9" rx="3" fill="#FFFBF0" stroke="#1D2B64" stroke-width="2.3"/>' +
+    '<rect x="63" y="47" width="12" height="9" rx="3" fill="#FFFBF0" stroke="#1D2B64" stroke-width="2.3"/>' +
+    '<line x1="57" y1="51" x2="63" y2="51" stroke="#1D2B64" stroke-width="2.3"/>' +
+    '<circle cx="51" cy="51.5" r="2" fill="#1D2B64"/><circle cx="69" cy="51.5" r="2" fill="#1D2B64"/>' +
+    '<path d="M53 62 Q60 67 67 62" fill="none" stroke="#1D2B64" stroke-width="2.5" stroke-linecap="round"/>' +
+    '<path d="M36 42 C37 22 83 22 84 42 Z" fill="#0F7B6C" stroke="#1D2B64" stroke-width="3"/>' +
+    '<rect x="31" y="39" width="58" height="7" rx="3.5" fill="#F5B700" stroke="#1D2B64" stroke-width="2.6"/></svg>';
+  function fmtAvg(ld, total) { return (ld === null || ld === undefined || !total) ? '-' : (Number(ld) / Number(total)).toFixed(2); }
+  function fmtDate(val) {
+    if (!val) return '-';
+    try { return new Date(val).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return String(val); }
+  }
+  function parseAttemptLayout(raw) {
+    try { const arr = JSON.parse(raw); return Array.isArray(arr) ? arr.map(function (x) { return x || '–'; }).join(' · ') : raw; } catch (e) { return raw || '-'; }
+  }
+  function safeRoomClass(code) { return (code && deptMap[code]) ? ('bp-room-' + code) : 'bp-room-empty'; }
+  const savedTimeLabel = new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+%>
 
-<div id="missionInfo" hidden
-  data-id="0"
-  data-depts="<%= JSON.stringify(areas) %>"></div>
+<style>
+  .rev-wrap, .rev-wrap * { box-sizing: border-box; }
+  .rev-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; padding: 0.7rem 1rem; background: #FFFBF0; border: 2.5px solid #1D2B64; border-radius: 14px; box-shadow: 4px 4px 0 #1D2B64; }
+  .rev-nav-links { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .rev-npill { text-decoration: none; font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; font-weight: 700; padding: 0.34rem 0.72rem; border: 2px solid #1D2B64; border-radius: 8px; color: #1D2B64; background: #FFFFFF; }
+  .rev-npill:hover { background: #F5B700; }
+  .rev-npill.is-active { background: #0F7B6C; color: #FFFBF0; }
+  .rev-player-chip { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.86rem; font-weight: 600; color: #1D2B64; }
+  .rev-player-chip strong { background: #DCF5EE; border: 2px solid #0F7B6C; color: #0D7465; padding: 0.18rem 0.65rem; border-radius: 999px; font-size: 0.82rem; }
+  .rev-hero { position: relative; background: #FFFBF0 radial-gradient(rgba(29,43,100,0.08) 1.2px, transparent 1.2px) 0 0 / 16px 16px; border: 3px solid #1D2B64; border-radius: 22px; padding: 1.75rem 1.85rem 1.5rem; margin-bottom: 1.35rem; box-shadow: 8px 8px 0 #1D2B64; display: grid; grid-template-columns: 1fr auto; gap: 1.5rem; align-items: center; overflow: hidden; }
+  .rev-hero::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 10px; background: repeating-linear-gradient(90deg, #F04A2B 0 40px, #F5B700 40px 80px, #0F7B6C 80px 120px, #1D2B64 120px 160px); border-bottom: 2.5px solid #1D2B64; }
+  .rev-hero-kicker { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.35rem; padding: 0.25rem 0.72rem; border-radius: 999px; border: 2px solid #1D2B64; background: #F5B700; color: #1D2B64; font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.03em; }
+  .rev-hero-title { margin: 0.65rem 0 0.35rem; font-family: 'Fraunces', Georgia, serif; font-size: clamp(1.65rem, 3.2vw, 2.35rem); line-height: 1.12; color: #1D2B64; }
+  .rev-hero-sub { margin: 0; font-size: 0.94rem; color: #4A5578; line-height: 1.5; }
+  .rev-hero-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.9rem; }
+  .rev-htag { font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; font-weight: 700; padding: 0.24rem 0.62rem; border-radius: 8px; border: 2px solid #1D2B64; background: #FFFFFF; color: #1D2B64; }
+  .rev-htag.is-done { background: #DCF5EE; border-color: #0D7465; color: #0D7465; }
+  .rev-htag.is-pending { background: #F4F1E6; color: #6B7490; }
+  .rev-hero-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 1.05rem; align-items: center; }
+  .rev-act-btn { cursor: pointer; display: inline-flex; align-items: center; gap: 0.38rem; font-family: inherit; font-size: 0.85rem; font-weight: 600; text-decoration: none; padding: 0.52rem 0.95rem; border-radius: 10px; border: 2.3px solid #1D2B64; box-shadow: 3px 3px 0 #1D2B64; background: #0F7B6C; color: #FFFBF0; }
+  .rev-act-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #1D2B64; }
+  .rev-act-btn.is-light { background: #FFFFFF; color: #1D2B64; }
+  .rev-act-btn.is-yellow { background: #F5B700; color: #1D2B64; }
+  .rev-act-btn.is-sm { padding: 0.38rem 0.72rem; font-size: 0.78rem; box-shadow: 2px 2px 0 #1D2B64; }
+  .rev-stamp { width: 148px; padding: 0.9rem 0.75rem; text-align: center; border-radius: 18px; border: 3.5px solid #1D2B64; background: #FFFFFF; box-shadow: 5px 5px 0 #1D2B64; transform: rotate(-3deg); }
+  .rev-stamp.tone-teal { background: #DCF5EE; border-color: #0D7465; box-shadow: 5px 5px 0 #0D7465; }
+  .rev-stamp.tone-yellow { background: #FFF2C6; border-color: #1D2B64; box-shadow: 5px 5px 0 #D48806; }
+  .rev-stamp.tone-coral { background: #FFE5DF; border-color: #C93518; box-shadow: 5px 5px 0 #C93518; }
+  .rev-stamp-top { font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 700; color: #1D2B64; letter-spacing: 0.06em; }
+  .rev-stamp-grade { font-family: 'Fraunces', Georgia, serif; font-size: 3.2rem; font-weight: 800; line-height: 1; color: #1D2B64; margin: 0.15rem 0; }
+  .rev-stamp-eff { font-family: 'IBM Plex Mono', monospace; font-size: 0.9rem; font-weight: 700; color: #1D2B64; }
+  .rev-stamp-lbl { margin-top: 0.2rem; font-size: 0.76rem; font-weight: 600; color: #1D2B64; }
+  .rev-report-sheet { background: #FFFFFF; border: 3px solid #0D7465; border-radius: 18px; padding: 1.25rem 1.35rem; margin-bottom: 1.4rem; box-shadow: 6px 6px 0 #0D7465; }
+  .rev-rs-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; padding-bottom: 0.85rem; border-bottom: 2px dashed rgba(13,116,101,0.35); margin-bottom: 0.9rem; }
+  .rev-rs-status { display: inline-flex; align-items: center; gap: 0.4rem; font-family: 'IBM Plex Mono', monospace; font-size: 0.76rem; font-weight: 700; padding: 0.24rem 0.65rem; border-radius: 999px; border: 2px solid #0D7465; background: #DCF5EE; color: #0D7465; }
+  .rev-rs-title { margin: 0.35rem 0 0; font-family: 'Fraunces', Georgia, serif; font-size: 1.22rem; color: #1D2B64; }
+  .rev-rs-btns { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+  .rev-rs-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; margin-bottom: 0.9rem; }
+  .rev-rs-cell { background: #F4FBF8; border: 1.8px solid rgba(13,116,101,0.28); border-radius: 10px; padding: 0.55rem 0.65rem; }
+  .rev-rs-cell span { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; font-weight: 700; color: #4A5578; text-transform: uppercase; }
+  .rev-rs-cell strong { display: block; font-size: 0.88rem; color: #1D2B64; margin-top: 0.14rem; word-break: break-word; }
+  .rev-rs-table-wrap { overflow-x: auto; }
+  .rev-rs-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  .rev-rs-table th, .rev-rs-table td { border: 1.8px solid #1D2B64; padding: 0.48rem 0.6rem; text-align: center; }
+  .rev-rs-table th { background: #0F7B6C; color: #FFFBF0; font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; }
+  .rev-rs-table td:first-child { text-align: left; font-weight: 600; color: #1D2B64; }
+  .rev-rs-foot { margin: 0.7rem 0 0; font-family: 'IBM Plex Mono', monospace; font-size: 0.71rem; color: #4A5578; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; }
+  .rev-score-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; margin-bottom: 1.4rem; }
+  .rev-scard { position: relative; background: #FFFFFF; border: 3px solid #1D2B64; border-radius: 18px; padding: 1.2rem 1.2rem 1.1rem; display: flex; flex-direction: column; gap: 0.75rem; box-shadow: 6px 6px 0 #1D2B64; }
+  .rev-scard.tone-coral { box-shadow: 6px 6px 0 #F04A2B; }
+  .rev-scard.tone-teal { box-shadow: 6px 6px 0 #0F7B6C; }
+  .rev-scard.tone-yellow { box-shadow: 6px 6px 0 #F5B700; }
+  .rev-scard-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+  .rev-mchip { font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; font-weight: 700; padding: 0.22rem 0.6rem; border-radius: 7px; border: 2px solid #1D2B64; color: #FFFBF0; background: #1D2B64; }
+  .rev-mchip.tone-coral { background: #F04A2B; }
+  .rev-mchip.tone-teal { background: #0F7B6C; }
+  .rev-mchip.tone-yellow { background: #F5B700; color: #1D2B64; }
+  .rev-gbadge { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; font-weight: 700; color: #4A5578; background: #F4F1E6; border: 1.8px solid #1D2B64; padding: 0.16rem 0.48rem; border-radius: 6px; }
+  .rev-scard-title { margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: 1.12rem; color: #1D2B64; line-height: 1.25; }
+  .rev-ld-row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 0.7rem 0.85rem; background: #FFFBF0; border: 2.2px solid #1D2B64; border-radius: 12px; }
+  .rev-ld-label { font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 700; color: #4A5578; text-transform: uppercase; }
+  .rev-ld-num { font-family: 'Bricolage Grotesque', sans-serif; font-size: 2rem; font-weight: 800; color: #1D2B64; line-height: 1; }
+  .rev-opt-pill { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 700; color: #0D7465; background: #DCF5EE; border: 1.8px solid #0D7465; padding: 0.2rem 0.48rem; border-radius: 999px; white-space: nowrap; }
+  .rev-meter-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; font-weight: 600; color: #1D2B64; margin-bottom: 0.3rem; }
+  .rev-meter-top strong { font-family: 'IBM Plex Mono', monospace; }
+  .rev-meter-track { width: 100%; height: 12px; background: #ECE7DA; border: 2px solid #1D2B64; border-radius: 999px; overflow: hidden; }
+  .rev-meter-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.65s ease; }
+  .rev-meter-fill.tone-coral { background: #F04A2B; }
+  .rev-meter-fill.tone-teal { background: #0F7B6C; }
+  .rev-meter-fill.tone-yellow { background: #F5B700; }
+  .rev-mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; text-align: center; }
+  .rev-mstat { padding: 0.42rem 0.25rem; background: #F6F8FF; border: 1.8px solid rgba(29,43,100,0.22); border-radius: 8px; }
+  .rev-mstat span { display: block; font-size: 0.66rem; color: #4A5578; font-weight: 500; }
+  .rev-mstat strong { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 0.84rem; color: #1D2B64; }
+  .rev-cstatus { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 700; padding: 0.3rem 0.6rem; border-radius: 8px; border: 2px solid #0D7465; background: #DCF5EE; color: #0D7465; text-align: center; }
+  .rev-cstatus.is-fail { border-color: #C93518; background: #FFE5DF; color: #C93518; }
+  .rev-scard-btn { margin-top: auto; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-weight: 600; font-size: 0.84rem; padding: 0.48rem 0.75rem; border-radius: 10px; border: 2.2px solid #1D2B64; background: #FFFBF0; color: #1D2B64; box-shadow: 2px 2px 0 #1D2B64; }
+  .rev-scard-btn:hover { background: #F5B700; transform: translate(-1px, -1px); }
+  .rev-insight-grid { display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 1.2rem; margin-bottom: 1.4rem; }
+  .rev-panel { background: #FFFBF0; border: 3px solid #1D2B64; border-radius: 20px; padding: 1.3rem 1.35rem; box-shadow: 6px 6px 0 #1D2B64; }
+  .rev-panel.is-teal { background: #F1FAF7; box-shadow: 6px 6px 0 #0F7B6C; }
+  .rev-panel-kicker { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px; border: 2px solid #1D2B64; background: #E3EBFF; color: #1D2B64; margin-bottom: 0.45rem; }
+  .rev-panel.is-teal .rev-panel-kicker { background: #DCF5EE; color: #0D7465; border-color: #0D7465; }
+  .rev-panel-title { margin: 0 0 0.85rem; font-family: 'Fraunces', Georgia, serif; font-size: 1.3rem; color: #1D2B64; }
+  .rev-chart-legend { display: flex; flex-wrap: wrap; gap: 0.9rem; font-size: 0.78rem; font-weight: 600; color: #1D2B64; margin-bottom: 0.85rem; }
+  .rev-lg-dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 1.8px solid #1D2B64; margin-right: 0.3rem; vertical-align: -1px; }
+  .rev-lg-dot.is-user { background: #F04A2B; }
+  .rev-lg-dot.is-opt { background: #0F7B6C; }
+  .rev-chart-list { display: grid; gap: 0.85rem; }
+  .rev-chart-item { background: #FFFFFF; border: 2px solid rgba(29,43,100,0.22); border-radius: 12px; padding: 0.65rem 0.8rem; }
+  .rev-chart-head { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 600; color: #1D2B64; margin-bottom: 0.42rem; }
+  .rev-bar-row { display: grid; grid-template-columns: 58px 1fr 48px; gap: 0.5rem; align-items: center; margin-top: 0.28rem; }
+  .rev-bar-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 0.69rem; font-weight: 700; color: #4A5578; }
+  .rev-bar-track { height: 12px; background: #EFECE3; border: 1.8px solid #1D2B64; border-radius: 999px; overflow: hidden; }
+  .rev-bar-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.7s ease; }
+  .rev-bar-fill.is-user { background: #F04A2B; }
+  .rev-bar-fill.is-opt { background: #0F7B6C; }
+  .rev-bar-val { font-family: 'IBM Plex Mono', monospace; font-size: 0.76rem; font-weight: 700; color: #1D2B64; text-align: right; }
+  .rev-chart-note { margin: 0.85rem 0 0; font-size: 0.78rem; color: #4A5578; line-height: 1.45; }
+  .rev-delta-flow { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.85rem; }
+  .rev-delta-box { flex: 1; background: #FFFFFF; border: 2.2px solid #1D2B64; border-radius: 12px; padding: 0.7rem 0.6rem; text-align: center; }
+  .rev-delta-box span { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 700; color: #4A5578; }
+  .rev-delta-box strong { display: block; font-family: 'Bricolage Grotesque', sans-serif; font-size: 1.5rem; color: #1D2B64; line-height: 1.15; margin-top: 0.1rem; }
+  .rev-delta-arrow { font-size: 1.3rem; font-weight: 800; color: #0D7465; }
+  .rev-delta-chip { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 700; padding: 0.3rem 0.7rem; border-radius: 999px; border: 2px solid #1D2B64; background: #F5B700; color: #1D2B64; margin-bottom: 0.7rem; }
+  .rev-delta-text { margin: 0; font-size: 0.87rem; color: #1D2B64; line-height: 1.5; }
+  .rev-warn-note { margin-top: 0.85rem; padding: 0.62rem 0.8rem; background: #FFF7D6; border: 2px dashed #C27D00; border-radius: 10px; font-size: 0.78rem; color: #5C3A00; line-height: 1.45; }
+  .rev-bp-section { background: #FFFFFF; border: 3px solid #1D2B64; border-radius: 20px; padding: 1.35rem 1.4rem 1.45rem; margin-bottom: 1.4rem; box-shadow: 6px 6px 0 #1D2B64; }
+  .rev-bp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 0.9rem; }
+  .rev-bp-card { background: #FFFBF0; border: 2.5px solid #1D2B64; border-radius: 15px; padding: 0.9rem; display: flex; flex-direction: column; }
+  .rev-bp-head { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; margin-bottom: 0.65rem; }
+  .rev-bp-head strong { font-family: 'Fraunces', Georgia, serif; font-size: 0.98rem; color: #1D2B64; }
+  .rev-bp-score { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 700; padding: 0.16rem 0.48rem; border-radius: 6px; border: 1.8px solid #1D2B64; background: #FFFFFF; color: #1D2B64; white-space: nowrap; }
+  .rev-blueprint { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.42rem; margin: auto 0; }
+  .bp-cell { border: 2.2px solid #1D2B64; border-radius: 10px; padding: 0.48rem 0.25rem; text-align: center; min-height: 62px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+  .bp-cell-code { font-family: 'IBM Plex Mono', monospace; font-size: 0.92rem; font-weight: 700; line-height: 1.1; }
+  .bp-cell-name { font-size: 0.62rem; font-weight: 600; line-height: 1.15; margin-top: 0.18rem; color: #1D2B64; word-break: break-word; }
+  .bp-cell.is-front { box-shadow: 0 0 0 2.5px #F04A2B; border-style: dashed; border-color: #C93518; }
+  .bp-front-tag { font-family: 'IBM Plex Mono', monospace; font-size: 0.56rem; font-weight: 700; color: #C93518; margin-top: 0.15rem; }
+  .bp-room-R { background: #FFE5DF; border-color: #D63B1E; color: #D63B1E; }
+  .bp-room-Q { background: #E3EBFF; border-color: #1F42B5; color: #1F42B5; }
+  .bp-room-S { background: #FFF2C6; border-color: #C27D00; color: #8A5800; }
+  .bp-room-P { background: #DCF5EE; border-color: #0D7465; color: #0D7465; }
+  .bp-room-K { background: #FFEAD8; border-color: #C85716; color: #A6430D; }
+  .bp-room-D { background: #ECE8FF; border-color: #4A3AA6; color: #4A3AA6; }
+  .bp-room-T { background: #FFE2EE; border-color: #C63670; color: #A12357; }
+  .bp-room-L { background: #E5F4DF; border-color: #407F33; color: #2F6424; }
+  .bp-room-H { background: #F7E2EB; border-color: #932C58; color: #7B2248; }
+  .bp-room-empty { background: #F4F1E6; border-color: #8A93B0; color: #6B7490; }
+  .rev-bp-empty { border: 2px dashed #1D2B64; border-radius: 12px; padding: 1.4rem 0.75rem; text-align: center; font-size: 0.82rem; color: #4A5578; }
+  .rev-bp-foot { margin: 0.55rem 0 0; font-family: 'IBM Plex Mono', monospace; font-size: 0.66rem; color: #0D7465; text-align: center; }
+  .rev-history { background: #FFFBF0; border: 3px solid #1D2B64; border-radius: 18px; margin-bottom: 1.4rem; box-shadow: 5px 5px 0 #1D2B64; overflow: hidden; }
+  .rev-history summary { list-style: none; cursor: pointer; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; font-family: 'Fraunces', Georgia, serif; font-size: 1.08rem; font-weight: 700; color: #1D2B64; background: #E3EBFF; }
+  .rev-history[open] summary { border-bottom: 2.5px solid #1D2B64; }
+  .rev-history summary::-webkit-details-marker { display: none; }
+  .rev-hist-pill { font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; font-weight: 700; padding: 0.22rem 0.6rem; border-radius: 999px; border: 2px solid #1D2B64; background: #FFFFFF; color: #1D2B64; white-space: nowrap; }
+  .rev-hist-body { padding: 1rem 1.2rem; overflow-x: auto; }
+  .rev-hist-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; background: #FFFFFF; }
+  .rev-hist-table th, .rev-hist-table td { border: 1.8px solid #1D2B64; padding: 0.5rem 0.55rem; text-align: center; }
+  .rev-hist-table th { background: #1D2B64; color: #FFFBF0; font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; }
+  .rev-hist-layout { font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; white-space: nowrap; }
+  .rev-tag-m { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 700; padding: 0.14rem 0.45rem; border-radius: 6px; border: 1.6px solid #1D2B64; background: #FFF2C6; color: #1D2B64; }
+  .rev-empty-hero { text-align: center; padding: 2rem 1.25rem; background: #FFFBF0; border: 3px dashed #1D2B64; border-radius: 20px; margin-bottom: 1.4rem; }
+  .rev-raka-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.85rem; }
+  @media (max-width: 960px) {
+    .rev-score-grid, .rev-bp-grid, .rev-insight-grid, .rev-rs-meta, .rev-hero { grid-template-columns: 1fr; }
+    .rev-stamp { transform: rotate(0deg); width: 100%; }
+  }
+  @media print {
+    body { background: #FFFFFF !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .navbar, .footer, .rev-nav, .rev-hero-actions, .rev-rs-btns, .rev-scard-btn, .rev-raka-actions, .rev-history { display: none !important; }
+    .rev-hero, .rev-report-sheet, .rev-scard, .rev-panel, .rev-bp-section, .raka-final-card { box-shadow: none !important; break-inside: avoid; margin-bottom: 1rem !important; }
+  }
+</style>
 
-<script src="/js/progress.js?v=5"></script>
-<script src="/js/results.js?v=5"></script>
+<div class="rev-wrap">
+  <div class="rev-nav">
+    <div class="rev-nav-links">
+      <a class="rev-npill" href="/">← Home</a>
+      <a class="rev-npill" href="/players/<%= player.id %>/mission/1">M1</a>
+      <a class="rev-npill" href="/players/<%= player.id %>/mission/2">M2</a>
+      <a class="rev-npill" href="/players/<%= player.id %>/mission/3">M3</a>
+      <a class="rev-npill is-active" href="/players/<%= player.id %>/results">Final Review</a>
+    </div>
+    <div class="rev-player-chip">
+      Planner: <strong><%= player.name %></strong>
+    </div>
+  </div>
+
+  <header class="rev-hero">
+    <div>
+      <span class="rev-hero-kicker">★ MISSION 04 • FINAL OPERATIONAL REVIEW</span>
+      <h1 class="rev-hero-title">Rapor Akhir Perancangan Gudang</h1>
+      <p class="rev-hero-sub">
+        Ringkasan performa tata letak <strong><%= (gameMeta && gameMeta.caseStudy) || 'NusaKirim Fulfillment' %></strong> untuk <strong><%= player.name %></strong><% if (player.note) { %> — <%= player.note %><% } %>.
+      </p>
+      <div class="rev-hero-tags">
+        <% missionMeta.forEach(function (meta, idx) {
+             const m = missions[idx];
+             const done = m && m.loadDistanceScore !== null && m.loadDistanceScore !== undefined; %>
+          <span class="rev-htag <%= done ? 'is-done' : 'is-pending' %>">
+            <%= meta.code %>: <%= done ? ('✓ LD ' + m.loadDistanceScore) : 'Belum' %>
+          </span>
+        <% }); %>
+      </div>
+      <% if (hasAnyMission) { %>
+        <div class="rev-hero-actions">
+          <form action="/players/<%= player.id %>/export" method="POST" style="margin:0;">
+            <button type="submit" class="rev-act-btn" data-sound="custom">💾 Simpan Ringkasan Laporan</button>
+          </form>
+          <button type="button" class="rev-act-btn is-yellow" id="printReportBtn" data-sound="custom">🖨️ Cetak / Simpan PDF</button>
+        </div>
+      <% } %>
+    </div>
+
+    <div class="rev-stamp tone-<%= gradeTone %>">
+      <div class="rev-stamp-top">RATA-RATA SKOR</div>
+      <div class="rev-stamp-grade"><%= hasAnyMission ? grade : '–' %></div>
+      <div class="rev-stamp-eff"><%= hasAnyMission ? (avgEff + '% Efisien') : 'Belum Ada' %></div>
+      <div class="rev-stamp-lbl"><%= hasAnyMission ? gradeLabel : 'Mulai Misi 1' %></div>
+    </div>
+  </header>
+
+  <% if (!hasAnyMission) { %>
+    <section class="rev-empty-hero">
+      <h2 style="margin-top:0; font-family:'Fraunces', serif; color:#1D2B64;">Belum Ada Percobaan Tersimpan</h2>
+      <p class="note">Mainkan minimal Mission 1 terlebih dahulu untuk melihat rapor performa dan blueprint layoutmu.</p>
+      <a class="btn" href="/players/<%= player.id %>/mission/1">★ Mulai Mission 1 →</a>
+    </section>
+  <% } else { %>
+
+    <% if (exportedName) { %>
+      <section class="rev-report-sheet" id="savedReportSheet">
+        <div class="rev-rs-top">
+          <div>
+            <span class="rev-rs-status">✓ Laporan Tersimpan di Server</span>
+            <h2 class="rev-rs-title">Lembar Ringkasan Evaluasi — <%= player.name %></h2>
+          </div>
+          <div class="rev-rs-btns">
+            <button type="button" class="rev-act-btn is-sm is-yellow" id="printReportSheetBtn" data-sound="custom">🖨️ Cetak / PDF</button>
+            <a class="rev-act-btn is-sm is-light" href="/exports/<%= encodeURIComponent(exportedName) %>">⬇ Unduh File Data</a>
+          </div>
+        </div>
+        <div class="rev-rs-meta">
+          <div class="rev-rs-cell"><span>Planner</span><strong><%= player.name %></strong></div>
+          <div class="rev-rs-cell"><span>Studi Kasus</span><strong><%= (gameMeta && gameMeta.caseStudy) || 'NusaKirim Fulfillment' %></strong></div>
+          <div class="rev-rs-cell"><span>Total Percobaan</span><strong><%= listAttempts.length %> kali (Hint: <%= totalHintsUsed %>)</strong></div>
+          <div class="rev-rs-cell"><span>Predikat Akhir</span><strong><%= grade %> • <%= avgEff %>% Efisien</strong></div>
+        </div>
+        <div class="rev-rs-table-wrap">
+          <table class="rev-rs-table">
+            <thead>
+              <tr><th>Misi</th><th>Grid</th><th>Skor LD</th><th>Optimal</th><th>Nonadj</th><th>Avg Jarak</th><th>Efisiensi</th><th>Status Syarat</th></tr>
+            </thead>
+            <tbody>
+              <% missionMeta.forEach(function (meta, idx) {
+                   const m = missions[idx] || {};
+                   const done = m.loadDistanceScore !== null && m.loadDistanceScore !== undefined; %>
+                <tr>
+                  <td><%= meta.code %> — <%= meta.short %></td>
+                  <td><%= m.grid || (idx === 0 ? '2×3' : '3×3') %></td>
+                  <% if (!done) { %>
+                    <td colspan="6" style="color:#6B7490;">Belum dikerjakan</td>
+                  <% } else { %>
+                    <td><strong><%= m.loadDistanceScore %></strong></td>
+                    <td><%= m.optimalLoadDistance !== null ? m.optimalLoadDistance : '-' %></td>
+                    <td><%= m.nonadjacentLoad %></td>
+                    <td><%= fmtAvg(m.loadDistanceScore, m.totalFlow) %></td>
+                    <td><strong><%= m.efficiency %>%</strong></td>
+                    <td><%= m.constraintStatus || '–' %></td>
+                  <% } %>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+        <p class="rev-rs-foot">
+          <span>Arsip tersimpan: <strong><%= exportedName %></strong></span>
+          <span>Dicatat: <%= savedTimeLabel %></span>
+        </p>
+      </section>
+    <% } %>
+
+    <section class="rev-score-grid">
+      <% missionMeta.forEach(function (meta, idx) {
+           const m = missions[idx] || {};
+           const done = m.loadDistanceScore !== null && m.loadDistanceScore !== undefined;
+           const eff = done ? (Number(m.efficiency) || 0) : 0;
+           const isM3 = idx === 2;
+           const metConstraint = !isM3 || m.constraintStatus === 'Management Requirement Met'; %>
+        <article class="rev-scard tone-<%= meta.tone %>">
+          <div class="rev-scard-head">
+            <span class="rev-mchip tone-<%= meta.tone %>">MISSION 0<%= meta.num %></span>
+            <span class="rev-gbadge"><%= m.grid || (idx === 0 ? '2×3' : '3×3') %> • <%= m.roomCount || (idx === 0 ? 6 : 9) %> Area</span>
+          </div>
+          <h2 class="rev-scard-title"><%= meta.short %></h2>
+          <% if (!done) { %>
+            <div class="rev-bp-empty" style="margin:0.4rem 0;">Misi ini belum diselesaikan.</div>
+            <a class="rev-scard-btn" href="/players/<%= player.id %>/mission/<%= meta.num %>">Kerjakan <%= meta.code %> →</a>
+          <% } else { %>
+            <div class="rev-ld-row">
+              <div><div class="rev-ld-label">Load-Distance</div><div class="rev-ld-num"><%= m.loadDistanceScore %></div></div>
+              <span class="rev-opt-pill">Opt: <%= m.optimalLoadDistance !== null ? m.optimalLoadDistance : '-' %></span>
+            </div>
+            <div>
+              <div class="rev-meter-top"><span>Efisiensi Layout</span><strong><%= eff %>%</strong></div>
+              <div class="rev-meter-track"><div class="rev-meter-fill tone-<%= meta.tone %>" data-pct="<%= eff %>"></div></div>
+            </div>
+            <div class="rev-mini-stats">
+              <div class="rev-mstat"><span>Total Arus</span><strong><%= m.totalFlow %></strong></div>
+              <div class="rev-mstat"><span>Nonadj</span><strong><%= m.nonadjacentLoad %></strong></div>
+              <div class="rev-mstat"><span>Avg Jarak</span><strong><%= fmtAvg(m.loadDistanceScore, m.totalFlow) %></strong></div>
+            </div>
+            <% if (isM3) { %>
+              <div class="rev-cstatus <%= metConstraint ? '' : 'is-fail' %>">
+                <%= metConstraint ? '✓ Dispatch di Front Center' : '✗ Syarat Belum Terpenuhi' %>
+              </div>
+            <% } %>
+            <a class="rev-scard-btn" href="/players/<%= player.id %>/mission/<%= meta.num %>">Optimasi Ulang <%= meta.code %> →</a>
+          <% } %>
+        </article>
+      <% }); %>
+    </section>
+
+    <section class="rev-insight-grid">
+      <div class="rev-panel">
+        <span class="rev-panel-kicker">📊 VISUALISASI PERBANDINGAN</span>
+        <h2 class="rev-panel-title">Skor Kamu vs Skor Optimal</h2>
+        <div class="rev-chart-legend">
+          <span><span class="rev-lg-dot is-user"></span>Skor Kamu (LD)</span>
+          <span><span class="rev-lg-dot is-opt"></span>Batas Optimal</span>
+        </div>
+        <div class="rev-chart-list">
+          <% missionMeta.forEach(function (meta, idx) {
+               const m = missions[idx] || {};
+               if (m.loadDistanceScore === null || m.loadDistanceScore === undefined) return;
+               const userLD = Number(m.loadDistanceScore) || 0;
+               const optLD = Number(m.optimalLoadDistance) || 0;
+               const maxVal = Math.max(userLD, optLD, 1);
+               const userPct = Math.round((userLD / maxVal) * 100);
+               const optPct = Math.round((optLD / maxVal) * 100);
+               const gap = userLD - optLD; %>
+            <div class="rev-chart-item">
+              <div class="rev-chart-head">
+                <span><%= meta.code %> • <%= meta.short %></span>
+                <span><%= gap <= 0 ? '★ Optimal!' : ('Selisih +' + gap) %></span>
+              </div>
+              <div class="rev-bar-row">
+                <span class="rev-bar-lbl">Kamu</span>
+                <div class="rev-bar-track"><div class="rev-bar-fill is-user" data-pct="<%= userPct %>"></div></div>
+                <span class="rev-bar-val"><%= userLD %></span>
+              </div>
+              <div class="rev-bar-row">
+                <span class="rev-bar-lbl">Optimal</span>
+                <div class="rev-bar-track"><div class="rev-bar-fill is-opt" data-pct="<%= optPct %>"></div></div>
+                <span class="rev-bar-val"><%= optLD %></span>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+        <p class="rev-chart-note">Semakin pendek batang <strong>Skor Kamu</strong> mendekati <strong>Batas Optimal</strong>, semakin efisien jarak perpindahan material di gudangmu.</p>
+      </div>
+
+      <div class="rev-panel is-teal">
+        <span class="rev-panel-kicker">⚖️ ANALISIS BATASAN MANAJEMEN</span>
+        <h2 class="rev-panel-title">Dampak Misi 2 vs Misi 3</h2>
+        <% if (m2 && m3 && m2.loadDistanceScore !== null && m3.loadDistanceScore !== null) {
+             const selisih = Number(m3.loadDistanceScore) - Number(m2.loadDistanceScore);
+             const optDiff = (m2.optimalLoadDistance !== null && m3.optimalLoadDistance !== null)
+               ? (Number(m3.optimalLoadDistance) - Number(m2.optimalLoadDistance)) : null; %>
+          <div class="rev-delta-flow">
+            <div class="rev-delta-box"><span>M2 (BEBAS)</span><strong><%= m2.loadDistanceScore %></strong></div>
+            <div class="rev-delta-arrow">→</div>
+            <div class="rev-delta-box"><span>M3 (DIKUNCI)</span><strong><%= m3.loadDistanceScore %></strong></div>
+          </div>
+          <span class="rev-delta-chip">Selisih: <%= selisih > 0 ? ('+' + selisih) : selisih %> poin LD</span>
+          <p class="rev-delta-text">
+            Kedua misi memakai matriks arus 9×9 yang sama (total arus <strong><%= m2.totalFlow %></strong>), sehingga skornya dapat dibandingkan langsung.
+            <% if (optDiff !== null) { %>
+              Secara optimal, kewajiban menempatkan <strong>Dispatch (D)</strong> di Front Center menambah beban sebesar <strong>+<%= optDiff %></strong> poin (<%= m2.optimalLoadDistance %> → <%= m3.optimalLoadDistance %>).
+            <% } %>
+          </p>
+        <% } else { %>
+          <p class="rev-delta-text">Selesaikan <strong>Mission 2</strong> dan <strong>Mission 3</strong> terlebih dahulu untuk melihat perbandingan langsung dampak penguncian area <strong>Dispatch (D)</strong> di posisi Front Center.</p>
+        <% } %>
+        <% if (finalEval.comparisonWarning) { %>
+          <div class="rev-warn-note"><strong>Catatan:</strong> <%= finalEval.comparisonWarning %></div>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="rev-bp-section">
+      <span class="rev-panel-kicker">🗺️ ARSIP BLUEPRINT TERBAIK</span>
+      <h2 class="rev-panel-title" style="margin-bottom:0.2rem;">Peta Tata Letak Akhir</h2>
+      <p class="note" style="margin-top:0;">Warna tiap ruangan mengikuti kode departemen pada ruang rancang gudang.</p>
+      <div class="rev-bp-grid">
+        <% missionMeta.forEach(function (meta, idx) {
+             const m = missions[idx] || {};
+             const hasLayout = Array.isArray(m.layout) && m.layout.length > 0; %>
+          <article class="rev-bp-card">
+            <div class="rev-bp-head">
+              <strong><%= meta.code %> • <%= m.grid || (idx === 0 ? '2×3' : '3×3') %></strong>
+              <span class="rev-bp-score"><%= hasLayout ? ('LD ' + m.loadDistanceScore) : 'Kosong' %></span>
+            </div>
+            <% if (!hasLayout) { %>
+              <div class="rev-bp-empty">Belum ada layout tersimpan.</div>
+            <% } else { %>
+              <div class="rev-blueprint">
+                <% m.layout.forEach(function (code, slotIdx) {
+                     const isFrontM3 = (idx === 2 && slotIdx === 7);
+                     const roomCls = safeRoomClass(code); %>
+                  <div class="bp-cell <%= roomCls %> <%= isFrontM3 ? 'is-front' : '' %>">
+                    <span class="bp-cell-code"><%= code || '–' %></span>
+                    <span class="bp-cell-name"><%= (code && deptMap[code]) ? deptMap[code] : (code || 'Kosong') %></span>
+                    <% if (isFrontM3) { %><span class="bp-front-tag">★ FRONT #7</span><% } %>
+                  </div>
+                <% }); %>
+              </div>
+              <% if (idx === 2) { %><p class="rev-bp-foot">★ Kotak putus-putus = Front Center (#7)</p><% } %>
+            <% } %>
+          </article>
+        <% }); %>
+      </div>
+    </section>
+
+    <% if (listAttempts.length > 0) { %>
+      <details class="rev-history">
+        <summary>
+          <span>🗂 Riwayat Percobaan Database (SQLite)</span>
+          <span class="rev-hist-pill"><%= listAttempts.length %> percobaan ▾</span>
+        </summary>
+        <div class="rev-hist-body">
+          <table class="rev-hist-table">
+            <thead>
+              <tr><th>Waktu</th><th>Misi</th><th>Urutan Layout</th><th>LD</th><th>Optimal</th><th>Nonadj</th><th>Efisiensi</th><th>Constraint</th><th>Hint</th></tr>
+            </thead>
+            <tbody>
+              <% listAttempts.forEach(function (a) { %>
+                <tr>
+                  <td><%= fmtDate(a.createdAt) %></td>
+                  <td><span class="rev-tag-m">M<%= a.missionId %></span></td>
+                  <td class="rev-hist-layout"><%= parseAttemptLayout(a.layoutJson) %></td>
+                  <td><strong><%= a.loadDistanceScore %></strong></td>
+                  <td><%= a.optimalLoadDistance %></td>
+                  <td><%= a.nonadjacentLoad %></td>
+                  <td><strong><%= a.efficiency %>%</strong></td>
+                  <td><%= a.constraintStatus %></td>
+                  <td><%= a.hintsUsed || 0 %>/3</td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    <% } %>
+
+  <% } %>
+
+  <section class="card raka-final-card" id="rakaFinalCard" data-final-message="<%= finalEval.finalMessage || '' %>">
+    <div class="raka-head">
+      <div class="raka-avatar" id="rakaFinalAvatar"><%- rakaSvg %></div>
+      <div class="raka-meta">
+        <div class="raka-name-row"><strong>Engineer Raka</strong> <span class="raka-badge">PENUTUP</span></div>
+        <span class="raka-status" id="rakaFinalStatus">✎ Menyiapkan pesan penutup...</span>
+      </div>
+    </div>
+    <div class="chat chat-static" id="rakaFinalChat"></div>
+    <div class="rev-raka-actions">
+      <a class="btn btn-secondary" href="/">← Kembali ke Home &amp; Pilih Planner</a>
+      <a class="btn" href="/players/<%= player.id %>/mission/1">↺ Ulangi dari Mission 1</a>
+    </div>
+  </section>
+</div>
+
+<script>
+  requestAnimationFrame(function () {
+    document.querySelectorAll('[data-pct]').forEach(function (el) {
+      var val = Math.max(0, Math.min(100, Number(el.dataset.pct) || 0));
+      el.style.width = val + '%';
+    });
+  });
+  ['printReportBtn', 'printReportSheetBtn'].forEach(function (id) {
+    var btn = document.getElementById(id);
+    if (btn) btn.addEventListener('click', function () { window.print(); });
+  });
+</script>
+<script src="/js/progress.js?v=8"></script>
+<script src="/js/results.js?v=8"></script>

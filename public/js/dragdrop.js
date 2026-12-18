@@ -3,12 +3,39 @@
   var pool = document.getElementById('pool');
   var info = document.getElementById('missionInfo');
   var liveFlowBox = document.getElementById('liveFlowBox');
-  var missionId = info ? Number(info.dataset.id) : 0;
-  var matrix = [];
-  var depts = [];
+  var checkForm = document.getElementById('checkForm');
+  var layoutInput = document.getElementById('layoutInput');
+  var hintsUsedInput = document.getElementById('hintsUsedInput');
+  var resultBox = document.getElementById('result');
 
-  try { matrix = info && info.dataset.matrix ? JSON.parse(info.dataset.matrix) : []; } catch (e) { matrix = []; }
+  var missionId = info ? Number(info.dataset.id) : 0;
+  var playerId = info ? Number(info.dataset.playerId) : 0;
+  var rows = info && info.dataset.rows ? Number(info.dataset.rows) : 2;
+  var cols = info && info.dataset.cols ? Number(info.dataset.cols) : 3;
+  var symmetric = info ? info.dataset.symmetric !== '0' : true;
+
+  var flows = {};
+  var depts = [];
+  var initialEval = null;
+
+  try { flows = info && info.dataset.flows ? JSON.parse(info.dataset.flows) : {}; } catch (e) { flows = {}; }
   try { depts = info && info.dataset.depts ? JSON.parse(info.dataset.depts) : []; } catch (e) { depts = []; }
+  try { initialEval = info && info.dataset.initialEval ? JSON.parse(info.dataset.initialEval) : null; } catch (e) { initialEval = null; }
+
+  var esc = window.escapeHtml || function (t) {
+    return String(t === null || t === undefined ? '' : t)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  };
+
+  function getFlow(idA, idB) {
+    if (idA === idB) return 0;
+    var v1 = (flows[idA] && flows[idA][idB]) ? Number(flows[idA][idB]) : 0;
+    var v2 = (flows[idB] && flows[idB][idA]) ? Number(flows[idB][idA]) : 0;
+    return symmetric ? (v1 || v2) : (v1 + v2);
+  }
 
   var dragged = null;
   var selected = null;
@@ -47,15 +74,16 @@
 
   function syncSlotClasses() {
     slots.forEach(function (slot) {
-      var has = !!slot.querySelector('.dept-card');
-      slot.classList.toggle('has-card', has);
+      slot.classList.toggle('has-card', !!slot.querySelector('.dept-card'));
     });
   }
 
   function updateStatus() {
-    var terisi = getLayout().filter(function (k) { return k !== null; }).length;
+    var layout = getLayout();
+    var terisi = layout.filter(function (k) { return k !== null; }).length;
     var el = document.getElementById('status');
     if (el) el.textContent = 'Terisi ' + terisi + ' / ' + slots.length;
+    if (layoutInput) layoutInput.value = JSON.stringify(layout);
     syncSlotClasses();
     gambarAliranLangsung();
   }
@@ -77,11 +105,8 @@
       var isi = target.querySelector('.dept-card');
       if (isi && isi !== card) {
         asal.appendChild(isi);
-        if (asal.classList.contains('slot')) {
-          triggerFillAnim(isi);
-        } else {
-          isi.classList.remove('just-placed');
-        }
+        if (asal.classList.contains('slot')) triggerFillAnim(isi);
+        else isi.classList.remove('just-placed');
       }
       target.appendChild(card);
       triggerFillAnim(card);
@@ -174,31 +199,31 @@
 
   // ===== VISUALISASI ALIRAN MATERIAL =====
   function gambarAliranLangsung() {
-    if (!liveFlowBox || !matrix.length || !depts.length) return;
+    if (!liveFlowBox || !depts.length) return;
     var layout = getLayout();
     var placedCount = layout.filter(function (c) { return c !== null; }).length;
-    var rows = Math.ceil(slots.length / 3);
+    var width = cols * 200;
     var tinggi = rows * 112 + 12;
 
     function pos(slot) {
-      return { x: 100 + (slot % 3) * 200, y: 56 + Math.floor(slot / 3) * 112 };
+      return { x: 100 + (slot % cols) * 200, y: 56 + Math.floor(slot / cols) * 112 };
     }
-    function nama(code) {
-      var d = depts.find(function (x) { return x.code === code; });
-      return d ? d.name : code;
+    function nama(id) {
+      var d = depts.find(function (x) { return x.id === id; });
+      return d ? d.name : id;
     }
 
     var activePairs = [];
     for (var i = 0; i < depts.length; i++) {
       for (var j = i + 1; j < depts.length; j++) {
-        var flow = matrix[i] ? matrix[i][j] : 0;
+        var codeA = depts[i].id;
+        var codeB = depts[j].id;
+        var flow = getFlow(codeA, codeB);
         if (!flow || flow <= 0) continue;
-        var codeA = depts[i].code;
-        var codeB = depts[j].code;
         var slotA = layout.indexOf(codeA);
         var slotB = layout.indexOf(codeB);
         if (slotA === -1 || slotB === -1) continue;
-        var dist = Math.abs(Math.floor(slotA / 3) - Math.floor(slotB / 3)) + Math.abs((slotA % 3) - (slotB % 3));
+        var dist = Math.abs(Math.floor(slotA / cols) - Math.floor(slotB / cols)) + Math.abs((slotA % cols) - (slotB % cols));
         activePairs.push({
           a: codeA,
           b: codeB,
@@ -219,8 +244,8 @@
       } else {
         var col = deptColors[code] || { fill: '#FFF2C6', stroke: '#1D2B64' };
         kotakSvg += '<rect x="' + (p.x - 76) + '" y="' + (p.y - 32) + '" width="152" height="64" rx="10" fill="' + col.fill + '" stroke="' + col.stroke + '" stroke-width="2.4"/>';
-        kotakSvg += '<text x="' + p.x + '" y="' + (p.y - 6) + '" text-anchor="middle" class="flow-code" fill="' + col.stroke + '">' + window.escapeHtml(code) + '</text>';
-        kotakSvg += '<text x="' + p.x + '" y="' + (p.y + 14) + '" text-anchor="middle" class="flow-text">' + window.escapeHtml(nama(code)) + '</text>';
+        kotakSvg += '<text x="' + p.x + '" y="' + (p.y - 6) + '" text-anchor="middle" class="flow-code" fill="' + col.stroke + '">' + esc(code) + '</text>';
+        kotakSvg += '<text x="' + p.x + '" y="' + (p.y + 14) + '" text-anchor="middle" class="flow-text">' + esc(nama(code)) + '</text>';
       }
     });
 
@@ -230,7 +255,7 @@
     activePairs.forEach(function (pair) {
       var a = pos(pair.slotA);
       var b = pos(pair.slotB);
-      var tebal = Math.min(1.8 + pair.flow / 26, 7.5);
+      var tebal = Math.min(1.8 + pair.flow / 32, 7.5);
       var lx, ly, path;
 
       if (pair.adjacent) {
@@ -250,11 +275,11 @@
 
       garisSvg += '<path d="' + path + '" class="' + (pair.adjacent ? 'flow-ok' : 'flow-bad') +
         '" stroke-width="' + tebal + '" fill="none"><title>' +
-        window.escapeHtml(pair.a + ' - ' + pair.b + ': ' + pair.flow) + '</title></path>';
+        esc(pair.a + ' - ' + pair.b + ': ' + pair.flow) + '</title></path>';
 
       var showLabel = (placedCount < slots.length) ||
         (activePairs.length <= 10) ||
-        (pair.flow >= 50) ||
+        (pair.flow >= 65) ||
         (pair.a === lastPlacedCode || pair.b === lastPlacedCode);
 
       if (showLabel) {
@@ -274,81 +299,102 @@
     }
 
     liveFlowBox.innerHTML =
-      '<div class="live-flow-head">' +
-        '<h4>Visualisasi Aliran Material</h4>' +
-      '</div>' +
-      '<svg viewBox="0 0 600 ' + tinggi + '" class="flow-svg">' + garisSvg + kotakSvg + labelSvg + '</svg>' +
+      '<div class="live-flow-head"><h4>Visualisasi Aliran Material</h4></div>' +
+      '<svg viewBox="0 0 ' + width + ' ' + tinggi + '" class="flow-svg">' + garisSvg + kotakSvg + labelSvg + '</svg>' +
       infoText;
   }
 
-  // ===== CHECK LAYOUT =====
-  var checkBtn = document.getElementById('checkBtn');
-  var resultBox = document.getElementById('result');
-
+  // ===== TAMPILKAN HASIL EVALUASI =====
   function tampilkanHasil(data) {
-    if (!data.valid) {
+    if (!resultBox) return;
+
+    if (!data || !data.structuralValid) {
       sound.playError();
-      resultBox.innerHTML = '<div class="warning">' + data.errors.join('<br>') + '</div>';
+      resultBox.innerHTML = '<div class="warning">' + esc((data && data.message) || 'Susunan layout belum valid.') + '</div>';
       return;
     }
 
-    if (data.constraintMet === false) {
-      sound.playError();
-    } else {
-      sound.playCheck(missionId);
-    }
+    if (data.constraintSatisfied === false) sound.playError();
+    else sound.playCheck(missionId);
 
-    var esc = window.escapeHtml;
-    var rata = (data.score / data.totalLoad).toFixed(2);
+    var rata = data.totalFlow ? (data.loadDistanceScore / data.totalFlow).toFixed(2) : '0.00';
+    var badgeClass = data.isOptimal ? 'opt-badge is-optimal' : 'opt-badge';
+    var badgeText = data.isOptimal
+      ? '★ OPTIMAL (100%)'
+      : 'Efisiensi ' + data.efficiency + '% • Optimal: ' + data.optimalLoadDistance;
 
     var html = '<div class="result-box">';
     html += '<div class="score-row">';
-    html += '<div><div class="note">Load-Distance Score</div><span class="score">' + data.score + '</span></div>';
-    html += '<div><div class="note">Nonadjacent Material Load</div><span class="score score-small">' + data.nonAdjacentLoad + '</span></div>';
-    html += '<div><div class="note">Rata-rata jarak</div><span class="score score-small">' + rata + '</span></div>';
+    html += '<div><div class="note">Load-Distance Score</div><span class="score">' + data.loadDistanceScore + '</span><div><span class="' + badgeClass + '">' + esc(badgeText) + '</span></div></div>';
+    html += '<div><div class="note">Nonadjacent Load</div><span class="score score-small">' + data.nonadjacentLoad + '</span><div class="note">Total arus: ' + data.totalFlow + '</div></div>';
+    html += '<div><div class="note">Rata-rata Jarak</div><span class="score score-small">' + rata + '</span><div class="note">Batas teori: 1.00</div></div>';
     html += '</div>';
-    html += '<p class="note">Semakin kecil semakin baik. Rata-rata jarak terbaik secara teori adalah 1.00.</p>';
 
-    if (data.constraintMet === true) {
-      html += '<p class="status-ok">✓ Management Requirement Met</p>';
-    } else if (data.constraintMet === false) {
-      html += '<p class="status-bad">✗ Management Requirement Not Met</p>';
+    if (data.constraintStatus && data.constraintStatus !== 'No Constraint') {
+      if (data.constraintSatisfied) {
+        html += '<p class="status-ok">✓ ' + esc(data.constraintStatus) + '</p>';
+      } else {
+        html += '<p class="status-bad">✗ ' + esc(data.constraintStatus) + ' — ' + esc(data.message) + '</p>';
+      }
     }
 
-    var perbaiki = data.pairs.filter(function (p) { return p.distance > 1; }).slice(0, 5);
+    var perbaiki = Array.isArray(data.violations) ? data.violations.slice(0, 5) : [];
     if (perbaiki.length > 0) {
       html += '<p><strong>Penyumbang skor terbesar (jarak lebih dari 1):</strong></p>';
-      html += '<div class="table-wrap"><table class="matrix"><thead><tr><th>Pasangan</th><th>Beban</th><th>Jarak</th><th>Beban x Jarak</th></tr></thead><tbody>';
+      html += '<div class="table-wrap"><table class="matrix"><thead><tr><th>Pasangan</th><th>Arus (F)</th><th>Jarak (D)</th><th>F × D</th></tr></thead><tbody>';
       perbaiki.forEach(function (p) {
-        html += '<tr><td>' + esc(p.aName) + ' - ' + esc(p.bName) + '</td><td>' + p.flow + '</td><td>' + p.distance + '</td><td>' + p.contribution + '</td></tr>';
+        html += '<tr><td>' + esc(p.fromName) + ' (' + esc(p.from) + ') ↔ ' + esc(p.toName) + ' (' + esc(p.to) + ')</td>' +
+          '<td>' + p.flow + '</td><td>' + p.distance + '</td><td><strong>' + p.weightedLoad + '</strong></td></tr>';
       });
       html += '</tbody></table></div>';
     }
 
-    html += '<p><strong>Smart Feedback:</strong> ' + esc(data.feedback) + '</p></div>';
+    html += '<p><strong>Smart Feedback:</strong> ' + esc(data.smartFeedback) + '</p></div>';
     resultBox.innerHTML = html;
   }
 
-  async function kirimLayout() {
+  async function kirimLayout(e) {
+    if (e) e.preventDefault();
+    var layout = getLayout();
+    var hintsUsed = window.getHintsUsed ? window.getHintsUsed() : (hintsUsedInput ? Number(hintsUsedInput.value) : 0);
+
+    if (layoutInput) layoutInput.value = JSON.stringify(layout);
+    if (hintsUsedInput) hintsUsedInput.value = String(hintsUsed);
+
     try {
-      var res = await fetch('/api/mission/' + missionId + '/check', {
+      var res = await fetch('/api/missions/' + missionId + '/evaluate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ layout: getLayout() })
+        body: JSON.stringify({
+          layout: layout,
+          allowPartial: false,
+          save: true,
+          playerId: playerId,
+          hintsUsed: hintsUsed
+        })
       });
       var data = await res.json();
       tampilkanHasil(data);
-      if (data.valid) {
-        if (window.simpanProgress) window.simpanProgress(missionId, getLayout(), data);
+      if (data && data.structuralValid) {
+        if (window.tampilkanLanjut) window.tampilkanLanjut(missionId, playerId, data);
         if (window.rakaEvaluasi) window.rakaEvaluasi(data);
       }
     } catch (err) {
       sound.playError();
-      resultBox.innerHTML = '<div class="warning">Gagal menghubungi server.</div>';
+      if (resultBox) {
+        resultBox.innerHTML = '<div class="warning">Gagal menghubungi server. Pastikan server masih berjalan.</div>';
+      }
     }
   }
 
-  if (checkBtn) checkBtn.addEventListener('click', kirimLayout);
+  if (checkForm) {
+    checkForm.addEventListener('submit', kirimLayout);
+  }
 
   updateStatus();
+
+  if (initialEval && initialEval.structuralValid) {
+    tampilkanHasil(initialEval);
+    if (window.tampilkanLanjut) window.tampilkanLanjut(missionId, playerId, initialEval);
+  }
 })();

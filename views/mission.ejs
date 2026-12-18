@@ -1,12 +1,226 @@
+<%
+  const totalSlots = mission.grid.rows * mission.grid.cols;
+  const isMission2 = Number(mission.id) === 2;
+  const showNewDepts = isMission2 && Array.isArray(mission.newDeptIds) && mission.newDeptIds.length > 0;
+  const showChangedFlows = isMission2 && Array.isArray(mission.changedFlows) && mission.changedFlows.length > 0;
+
+  const changedMap = {};
+  if (showChangedFlows) {
+    mission.changedFlows.forEach(function (cf) {
+      changedMap[cf.from + '|' + cf.to] = cf;
+      changedMap[cf.to + '|' + cf.from] = cf;
+    });
+  }
+
+  function getFlow(idA, idB) {
+    if (idA === idB) return 0;
+    const f = mission.flows || {};
+    const v1 = (f[idA] && f[idA][idB]) ? Number(f[idA][idB]) : 0;
+    const v2 = (f[idB] && f[idB][idA]) ? Number(f[idB][idA]) : 0;
+    return mission.symmetric ? (v1 || v2) : (v1 + v2);
+  }
+
+  const deptById = {};
+  departments.forEach(function (d) { deptById[d.id] = d; });
+
+  const safeLayout = new Array(totalSlots).fill(null);
+  const placedSet = {};
+  if (Array.isArray(currentLayout)) {
+    for (let i = 0; i < totalSlots; i++) {
+      const code = currentLayout[i];
+      if (code && deptById[code] && !placedSet[code]) {
+        safeLayout[i] = code;
+        placedSet[code] = true;
+      }
+    }
+  }
+  const poolDepts = departments.filter(function (d) { return !placedSet[d.id]; });
+
+  function getSlotLabel(idx) {
+    if (mission.constraint && mission.constraint.positionIndex === idx) {
+      return '★ Front Center (#' + idx + ' • Wajib ' + mission.constraint.requiredDept + ')';
+    }
+    if (totalSlots === 9) {
+      if (idx === 6) return 'Depan Kiri • #' + idx;
+      if (idx === 7) return 'Front Center • #' + idx;
+      if (idx === 8) return 'Depan Kanan • #' + idx;
+    }
+    return 'Slot ' + (idx + 1);
+  }
+%>
+
+<style>
+  .mission-nav-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.1rem;
+    padding: 0.7rem 1rem;
+    background: #FFFBF0;
+    border: 2.5px solid #1D2B64;
+    border-radius: 14px;
+    box-shadow: 4px 4px 0 #1D2B64;
+  }
+  .mission-nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+  }
+  .mnav-pill {
+    text-decoration: none;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.34rem 0.68rem;
+    border: 2px solid #1D2B64;
+    border-radius: 8px;
+    color: #1D2B64;
+    background: #FFFFFF;
+  }
+  .mnav-pill:hover { background: #F5B700; }
+  .mnav-pill.active { background: #F04A2B; color: #FFFBF0; }
+  .mnav-player {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #1D2B64;
+  }
+  .mnav-player span {
+    background: #DCF5EE;
+    border: 2px solid #0F7B6C;
+    color: #0D7465;
+    padding: 0.16rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+  }
+  .area-table td {
+    vertical-align: middle;
+  }
+  .area-table td:nth-child(2) {
+    min-width: 215px;
+  }
+  .area-name-cell {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+  }
+  .badge-new {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.22rem !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    line-height: 1.15 !important;
+    margin: 0 !important;
+  }
+  .cell-changed-flow {
+    background: #FFF0B8 !important;
+    box-shadow: inset 0 0 0 2px #D48806;
+  }
+  .cell-val {
+    display: block;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  .cell-prev {
+    display: block;
+    font-size: 0.66rem;
+    font-family: 'IBM Plex Mono', monospace;
+    color: #8A4B00;
+    margin-top: 2px;
+  }
+  .changed-legend-note {
+    margin-top: 0.6rem;
+    padding: 0.55rem 0.8rem;
+    background: #FFF7D6;
+    border: 2px dashed #C27D00;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    color: #1D2B64;
+  }
+  .front-row-note {
+    margin-top: 0.5rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #0D7465;
+  }
+  .slot-front-row {
+    border-bottom: 4px solid #0F7B6C !important;
+  }
+  .slot-front {
+    border-color: #F04A2B !important;
+    box-shadow: inset 0 0 0 2px rgba(240, 74, 43, 0.35);
+    background: #FFF4F0 !important;
+  }
+  .opt-badge {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.18rem 0.5rem;
+    border-radius: 999px;
+    border: 2px solid #1D2B64;
+    background: #F5B700;
+    color: #1D2B64;
+    margin-top: 0.25rem;
+  }
+  .opt-badge.is-optimal {
+    background: #DCF5EE;
+    border-color: #0D7465;
+    color: #0D7465;
+  }
+  .check-form-inline {
+    display: inline-flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .grid.grid-cols-2 {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .grid.grid-cols-3 {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .game-layout {
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .raka-panel {
+      position: sticky !important;
+      top: 84px !important;
+      align-self: start !important;
+      max-height: calc(100vh - 104px);
+    }
+  }
+</style>
+
+<div class="mission-nav-bar">
+  <div class="mission-nav-links">
+    <a class="mnav-pill" href="/">← Home</a>
+    <a class="mnav-pill <%= mission.id === 1 ? 'active' : '' %>" href="/players/<%= player.id %>/mission/1">M1</a>
+    <a class="mnav-pill <%= mission.id === 2 ? 'active' : '' %>" href="/players/<%= player.id %>/mission/2">M2</a>
+    <a class="mnav-pill <%= mission.id === 3 ? 'active' : '' %>" href="/players/<%= player.id %>/mission/3">M3</a>
+    <a class="mnav-pill" href="/players/<%= player.id %>/results">Final Review</a>
+  </div>
+  <div class="mnav-player">
+    Planner: <span><%= player.name %></span>
+  </div>
+</div>
+
 <div class="mission-header">
-  <span class="mission-badge">★ MISSION 0<%= mission.id %></span>
+  <span class="mission-badge">★ MISSION 0<%= mission.id %> • GRID <%= mission.grid.rows %>×<%= mission.grid.cols %></span>
   <h1><%= mission.title %></h1>
 </div>
 
 <div class="game-layout">
   <div class="game-main">
 
-    <!-- BRIEFING (DEKORASI + GARIS KIRI TEAL, BUKAN OREN) -->
+    <!-- BRIEFING -->
     <section class="card briefing-card deco-card">
       <div class="card-tape card-tape-teal" aria-hidden="true"></div>
       <div class="section-banner banner-teal">
@@ -23,7 +237,8 @@
       <% if (mission.constraint) { %>
         <div class="warning constraint-alert">
           <strong>⚠️ PERMINTAAN MANAJEMEN (WAJIB):</strong>
-          Dispatch (<strong>D</strong>) WAJIB berada di slot <strong>Front Center</strong> (baris bawah, kolom tengah).
+          Area <strong><%= mission.constraint.requiredDept %></strong> (Dispatch) WAJIB berada di slot
+          <strong><%= mission.constraint.positionLabel %></strong> (indeks <%= mission.constraint.positionIndex %>).
         </div>
       <% } %>
     </section>
@@ -34,20 +249,22 @@
         <span class="step-tag">TAHAP 01 • PENGENALAN AREA</span>
         <span class="banner-dots" aria-hidden="true">✦</span>
       </div>
-      <h2 class="deco-title">Area Operasional</h2>
+      <h2 class="deco-title">Area Operasional (<%= departments.length %> Area)</h2>
       <div class="table-wrap">
         <table class="area-table">
           <thead><tr><th>Kode</th><th>Area</th><th>Fungsi</th></tr></thead>
           <tbody>
-            <% mission.departments.forEach(function (d) {
-                 var isNew = mission.newAreas.includes(d.code); %>
+            <% departments.forEach(function (d) {
+                 const isNew = showNewDepts && mission.newDeptIds.includes(d.id); %>
               <tr class="<%= isNew ? 'row-new-area' : '' %>">
-                <td><span class="code-chip" data-code="<%= d.code %>"><%= d.code %></span></td>
+                <td><span class="code-chip" data-code="<%= d.id %>"><%= d.id %></span></td>
                 <td>
-                  <strong><%= d.name %></strong>
-                  <% if (isNew) { %><span class="badge-new">★ BARU</span><% } %>
+                  <div class="area-name-cell">
+                    <strong><%= d.name %></strong>
+                    <% if (isNew) { %><span class="badge-new">★ BARU</span><% } %>
+                  </div>
                 </td>
-                <td><%= d.fn %></td>
+                <td><%= d.function %></td>
               </tr>
             <% }); %>
           </tbody>
@@ -62,31 +279,50 @@
         <span class="banner-dots" aria-hidden="true">❖</span>
       </div>
       <h2 class="deco-title">Material Handling Load (satu shift)</h2>
-      <p class="note">Matriks simetris: tiap pasangan area dihitung satu kali. <% if (mission.newAreas.length > 0) { %>Area bertanda <strong>★ BARU</strong> (T, L, H) disorot merah muda.<% } %></p>
+      <p class="note">
+        Matriks simetris: tiap pasangan area dihitung satu kali (LD = Σ Fij × Dij).
+        <% if (showNewDepts) { %>
+          Area bertanda <strong>★ BARU</strong> (<%= mission.newDeptIds.join(', ') %>) disorot merah muda.
+        <% } %>
+      </p>
       <div class="table-wrap">
         <table class="matrix">
           <thead>
             <tr>
               <th>Dari / Ke</th>
-              <% mission.departments.forEach(function (d) { %>
-                <th class="<%= mission.newAreas.includes(d.code) ? 'new-area' : '' %>"><%= d.code %></th>
+              <% departments.forEach(function (d) {
+                   const isNewCol = showNewDepts && mission.newDeptIds.includes(d.id); %>
+                <th class="<%= isNewCol ? 'new-area' : '' %>"><%= d.id %></th>
               <% }); %>
             </tr>
           </thead>
           <tbody>
-            <% mission.matrix.forEach(function (row, i) {
-                 var rowNew = mission.newAreas.includes(mission.departments[i].code); %>
+            <% departments.forEach(function (dRow, i) {
+                 const rowNew = showNewDepts && mission.newDeptIds.includes(dRow.id); %>
               <tr class="<%= rowNew ? 'matrix-row-new' : '' %>">
-                <th class="<%= rowNew ? 'new-area' : '' %>"><%= mission.departments[i].code %></th>
-                <% row.forEach(function (val, j) {
-                     var colNew = mission.newAreas.includes(mission.departments[j].code); %>
-                  <td class="<%= (rowNew || colNew) && i !== j ? 'cell-new-area' : '' %>"><%= i === j ? '–' : val %></td>
+                <th class="<%= rowNew ? 'new-area' : '' %>"><%= dRow.id %></th>
+                <% departments.forEach(function (dCol, j) {
+                     const colNew = showNewDepts && mission.newDeptIds.includes(dCol.id);
+                     const flowVal = getFlow(dRow.id, dCol.id);
+                     const changed = (i !== j) ? changedMap[dRow.id + '|' + dCol.id] : null;
+                     const clsList = [];
+                     if ((rowNew || colNew) && i !== j) clsList.push('cell-new-area');
+                     if (changed) clsList.push('cell-changed-flow');
+                     const tdClass = clsList.join(' ');
+                     const tdTitle = changed ? ('Berubah dari ' + changed.before + ' menjadi ' + changed.after) : '';
+                %>
+                  <td class="<%= tdClass %>" title="<%= tdTitle %>"><% if (i === j) { %>–<% } else if (changed) { %><span class="cell-val"><%= flowVal %></span><span class="cell-prev"><%= changed.before %>→<%= changed.after %></span><% } else { %><%= flowVal %><% } %></td>
                 <% }); %>
               </tr>
             <% }); %>
           </tbody>
         </table>
       </div>
+      <% if (showChangedFlows) { %>
+        <div class="changed-legend-note">
+          <strong>🔍 Perubahan dari Mission 1:</strong> Sel berwarna kuning menunjukkan pasangan arus yang meningkat dibanding gudang lama (<code>lama → baru</code>).
+        </div>
+      <% } %>
     </section>
 
     <!-- SUSUN LAYOUT + VISUALISASI ALIRAN -->
@@ -96,24 +332,37 @@
         <span class="step-tag">TAHAP 03 • RUANG RANCANG GUDANG</span>
         <span class="banner-dots" aria-hidden="true">★</span>
       </div>
-      <h2 class="deco-title">Susun Layout</h2>
-      <p class="note">Geser kartu ke kotak, atau klik kartu lalu klik kotak tujuan.</p>
+      <h2 class="deco-title">Susun Layout (<%= mission.grid.rows %>×<%= mission.grid.cols %>)</h2>
+      <p class="note">Geser kartu ke kotak, atau klik kartu lalu klik kotak tujuan. Jarak dihitung menggunakan jarak Manhattan.</p>
 
-      <div class="grid" id="grid">
-        <% for (var s = 0; s < mission.departments.length; s++) {
-             var isFront = mission.constraint && mission.constraint.slot === s;
-             var label = mission.slotLabels ? mission.slotLabels[s] : ''; %>
-          <div class="slot <%= isFront ? 'slot-front' : '' %>" data-slot="<%= s %>">
-            <% if (label) { %><span class="slot-label"><%= label %></span><% } %>
+      <div class="grid grid-cols-<%= mission.grid.cols %>" id="grid">
+        <% for (let s = 0; s < totalSlots; s++) {
+             const isFrontConstraint = mission.constraint && mission.constraint.positionIndex === s;
+             const isFrontRow = totalSlots === 9 && s >= 6;
+             const placedCode = safeLayout[s];
+             const placedDept = placedCode ? deptById[placedCode] : null;
+        %>
+          <div class="slot <%= isFrontConstraint ? 'slot-front' : '' %> <%= isFrontRow ? 'slot-front-row' : '' %> <%= placedDept ? 'has-card' : '' %>" data-slot="<%= s %>">
+            <span class="slot-label"><%= getSlotLabel(s) %></span>
+            <% if (placedDept) { %>
+              <div class="dept-card" data-code="<%= placedDept.id %>" draggable="true">
+                <span class="dept-code"><%= placedDept.id %></span>
+                <span class="dept-name"><%= placedDept.name %></span>
+              </div>
+            <% } %>
           </div>
         <% } %>
       </div>
 
+      <% if (totalSlots === 9 && gameMeta && gameMeta.frontRowNote) { %>
+        <p class="front-row-note">🚚 <%= gameMeta.frontRowNote %></p>
+      <% } %>
+
       <h3 class="pool-heading">Kartu Area</h3>
       <div class="pool" id="pool">
-        <% mission.departments.forEach(function (d) { %>
-          <div class="dept-card" data-code="<%= d.code %>">
-            <span class="dept-code"><%= d.code %></span>
+        <% poolDepts.forEach(function (d) { %>
+          <div class="dept-card" data-code="<%= d.id %>" draggable="true">
+            <span class="dept-code"><%= d.id %></span>
             <span class="dept-name"><%= d.name %></span>
           </div>
         <% }); %>
@@ -123,20 +372,28 @@
       <div class="live-flow-section" id="liveFlowBox"></div>
 
       <div class="action-bar">
-        <p class="status-pill" id="status">Terisi 0 / <%= mission.departments.length %></p>
-        <div class="action-buttons">
-          <button type="button" class="btn btn-secondary" id="resetBtn" data-sound="custom">↺ Reset</button>
-          <button type="button" class="btn btn-check" id="checkBtn" data-sound="custom">★ Check Layout</button>
-        </div>
+        <p class="status-pill" id="status">Terisi 0 / <%= totalSlots %></p>
+        <form action="/players/<%= player.id %>/mission/<%= mission.id %>/check" method="POST" id="checkForm" class="check-form-inline">
+          <input type="hidden" name="layout" id="layoutInput" value="">
+          <input type="hidden" name="hintsUsed" id="hintsUsedInput" value="0">
+          <div class="action-buttons">
+            <button type="button" class="btn btn-secondary" id="resetBtn" data-sound="custom">↺ Reset</button>
+            <button type="submit" class="btn btn-check" id="checkBtn" data-sound="custom">★ Check Layout</button>
+          </div>
+        </form>
       </div>
 
-      <div id="result"></div>
+      <div id="result">
+        <% if (typeof errorMessage !== 'undefined' && errorMessage) { %>
+          <div class="warning"><%= errorMessage %></div>
+        <% } %>
+      </div>
       <div id="nextBox"></div>
     </section>
 
   </div>
 
-  <!-- PANEL ENGINEER RAKA (INTERAKTIF + STATUS MENGETIK) -->
+  <!-- PANEL ENGINEER RAKA -->
   <aside class="raka-panel">
     <div class="raka-panel-strip" aria-hidden="true"></div>
     <div class="raka-head">
@@ -160,7 +417,7 @@
       </div>
       <div class="raka-meta">
         <div class="raka-name-row">
-          <strong>Engineer Raka</strong>
+          <strong><%= (gameMeta && gameMeta.guide && gameMeta.guide.name) || 'Engineer Raka' %></strong>
           <span class="raka-badge">MENTOR</span>
         </div>
         <span class="raka-status" id="rakaStatus">● Siap membantu</span>
@@ -171,17 +428,23 @@
 
     <div class="quick-label">💬 Tanyakan ke Engineer Raka:</div>
     <div class="quick" id="quick"></div>
-    <button type="button" class="btn btn-hint" id="hintBtn" data-sound="custom">💡 Minta Hint (0/3)</button>
+    <button type="button" class="btn btn-hint" id="hintBtn" data-sound="custom">💡 Minta Hint (0/<%= (mission.hints || []).length %>)</button>
   </aside>
 </div>
 
 <div id="missionInfo" hidden
   data-id="<%= mission.id %>"
-  data-depts="<%= JSON.stringify(mission.departments) %>"
-  data-matrix="<%= JSON.stringify(mission.matrix) %>"
-  data-raka="<%= JSON.stringify(mission.raka) %>"
-  data-hints="<%= JSON.stringify(mission.hints) %>"></div>
+  data-player-id="<%= player.id %>"
+  data-rows="<%= mission.grid.rows %>"
+  data-cols="<%= mission.grid.cols %>"
+  data-symmetric="<%= mission.symmetric ? '1' : '0' %>"
+  data-depts="<%= JSON.stringify(departments) %>"
+  data-flows="<%= JSON.stringify(mission.flows || {}) %>"
+  data-briefing="<%= JSON.stringify(mission.briefing || []) %>"
+  data-hints="<%= JSON.stringify(mission.hints || []) %>"
+  data-constraint="<%= JSON.stringify(mission.constraint || null) %>"
+  data-initial-eval="<%= JSON.stringify(typeof evaluation !== 'undefined' ? evaluation : null) %>"></div>
 
-<script src="/js/progress.js?v=7"></script>
-<script src="/js/raka.js?v=7"></script>
-<script src="/js/dragdrop.js?v=7"></script>
+<script src="/js/progress.js?v=8"></script>
+<script src="/js/raka.js?v=8"></script>
+<script src="/js/dragdrop.js?v=8"></script>

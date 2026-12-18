@@ -1,69 +1,47 @@
 (function () {
-  var KEY = 'pathfixProgress';
-
   var infoEl = document.getElementById('missionInfo');
-  try { window.DEPTS = infoEl ? JSON.parse(infoEl.dataset.depts) : []; } catch (e) { window.DEPTS = []; }
+  try {
+    window.DEPTS = infoEl && infoEl.dataset.depts ? JSON.parse(infoEl.dataset.depts) : [];
+  } catch (e) {
+    window.DEPTS = [];
+  }
 
-  function baca() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
-    catch (e) { return {}; }
-  }
-  function tulis(data) {
-    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
-  }
   function esc(t) {
-    return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  }
-  function namaArea(code) {
-    var d = (window.DEPTS || []).find(function (x) { return x.code === code; });
-    return d ? d.name : code;
+    return String(t === null || t === undefined ? '' : t)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
-  // Gambar mini grid dari array layout (kolom selalu 3)
-  function miniGrid(layout) {
-    var html = '<div class="mini-grid">';
-    layout.forEach(function (code) {
-      html += '<div class="mini-cell">' + esc(namaArea(code)) + '</div>';
+  function namaArea(id) {
+    var d = (window.DEPTS || []).find(function (x) {
+      return x.id === id || x.code === id;
     });
-    return html + '</div>';
+    return d ? d.name : id;
   }
 
-  window.bacaProgress = baca;
-  window.miniGrid = miniGrid;
   window.escapeHtml = esc;
-  window.resetProgress = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
+  window.namaArea = namaArea;
 
-  // Dipanggil dari dragdrop.js setiap Check Layout berhasil.
-  // Yang disimpan adalah percobaan TERBAIK (constraint terpenuhi dulu, lalu skor terkecil).
-  window.simpanProgress = function (id, layout, data) {
-    var p = baca();
-    var key = 'm' + id;
-    var lama = p[key];
-    var baru = {
-      layout: layout,
-      score: data.score,
-      nonAdjacentLoad: data.nonAdjacentLoad,
-      totalLoad: data.totalLoad,
-      constraintMet: data.constraintMet
-    };
-    var lamaGagal = lama && lama.constraintMet === false;
-    var baruGagal = baru.constraintMet === false;
-    var lebihBaik = !lama || (lamaGagal && !baruGagal) || (lamaGagal === baruGagal && baru.score < lama.score);
-    if (lebihBaik) { p[key] = baru; tulis(p); }
-    tampilkanLanjut(id, data);
-  };
-
-  function tampilkanLanjut(id, data) {
+  window.tampilkanLanjut = function (missionId, playerId, data) {
     var box = document.getElementById('nextBox');
-    if (!box) return;
-    if (data.constraintMet === false) {
-      box.innerHTML = '<div class="warning">Permintaan manajemen belum terpenuhi. Letakkan Dispatch di Front Center untuk lanjut.</div>';
+    if (!box || !playerId) return;
+
+    if (data && data.constraintSatisfied === false) {
+      box.innerHTML =
+        '<div class="warning">Permintaan manajemen belum terpenuhi. Letakkan <strong>Dispatch (D)</strong> di <strong>Front Center (indeks 7)</strong> sebelum lanjut.</div>' +
+        '<a class="btn btn-secondary" href="/players/' + playerId + '/results">Lihat Rekap Sementara →</a>';
       return;
     }
-    if (id < 3) {
-      box.innerHTML = '<a class="btn" href="/mission/' + (id + 1) + '">Lanjut ke Mission ' + (id + 1) + '</a>';
+
+    if (Number(missionId) < 3) {
+      var nextId = Number(missionId) + 1;
+      box.innerHTML =
+        '<a class="btn" href="/players/' + playerId + '/mission/' + nextId + '">Lanjut ke Mission ' + nextId + ' →</a>';
     } else {
-      box.innerHTML = '<a class="btn" href="/results">Lihat Final Operational Review</a>';
+      box.innerHTML =
+        '<a class="btn" href="/players/' + playerId + '/results">★ Lihat Final Operational Review →</a>';
     }
-  }
+  };
 })();

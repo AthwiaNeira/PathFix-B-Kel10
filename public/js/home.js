@@ -4,11 +4,13 @@
   var startBtn = document.getElementById('startGameBtn');
   if (!startScreen || !introScreen || !startBtn) return;
 
+  var INTRO_KEY = 'pathfixIntroOpen';
   var storyTextEl = document.getElementById('storyText');
   var cursorEl = document.getElementById('typeCursor');
   var missionsSection = document.getElementById('missionsSection');
   var closingSection = document.getElementById('closingSection');
   var skipBtn = document.getElementById('skipTypeBtn');
+  var backCoverBtn = document.getElementById('backCoverBtn');
   var rakaCard = document.getElementById('rakaHomeCard');
   var rakaTipEl = document.getElementById('rakaHomeTip');
   var missionCards = Array.from(document.querySelectorAll('.riso-mission-card'));
@@ -93,14 +95,34 @@
     typeTimer = setTimeout(step, 240);
   }
 
+  function openIntro(instant) {
+    try { sessionStorage.setItem(INTRO_KEY, '1'); } catch (e) {}
+    startScreen.classList.add('is-hidden');
+    introScreen.classList.remove('is-hidden');
+    if (instant) {
+      finishTyping(false);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      startTyping();
+    }
+  }
+
   startBtn.addEventListener('click', function () {
     sound.playStart();
     sound.startMusic();
-    startScreen.classList.add('is-hidden');
-    introScreen.classList.remove('is-hidden');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    startTyping();
+    openIntro(false);
   });
+
+  if (backCoverBtn) {
+    backCoverBtn.addEventListener('click', function () {
+      sound.playUtil();
+      stopTyping();
+      try { sessionStorage.removeItem(INTRO_KEY); } catch (e) {}
+      introScreen.classList.add('is-hidden');
+      startScreen.classList.remove('is-hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
 
   if (skipBtn) {
     skipBtn.addEventListener('click', function () {
@@ -132,27 +154,36 @@
     goMission1Btn.addEventListener('pointerdown', function () {
       sound.playCta();
     });
+    if (goMission1Btn.dataset.needPlayer === '1') {
+      goMission1Btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        var section = document.getElementById('playerSection');
+        var input = document.getElementById('newPlayerName');
+        if (section) section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (input) setTimeout(function () { input.focus(); }, 350);
+      });
+    }
   }
 
-  try {
-    var saved = JSON.parse(localStorage.getItem('pathfixProgress')) || {};
-    ['m1', 'm2', 'm3'].forEach(function (key) {
-      var data = saved[key];
-      var badge = document.getElementById('status-' + key);
-      if (data && badge) {
-        var ok = data.constraintMet !== false;
-        badge.textContent = ok
-          ? '✓ SELESAI • LD ' + data.score
-          : '⚠ PERLU PERBAIKAN';
-        badge.classList.add(ok ? 'done' : 'warn');
+  // Simpan status intro agar setelah Create / Update / Delete player (redirect ke /) tidak kembali ke cover
+  document.querySelectorAll('form[data-player-form="1"]').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+      if (form.dataset.deletePlayer === '1') {
+        var name = form.dataset.playerName || 'planner ini';
+        if (!window.confirm('Hapus planner "' + name + '" beserta seluruh riwayat misinya?')) {
+          e.preventDefault();
+          return;
+        }
       }
+      sound.playUtil();
+      try { sessionStorage.setItem(INTRO_KEY, '1'); } catch (err) {}
     });
-    if (saved.m1 && saved.m2 && saved.m3) {
-      var badge4 = document.getElementById('status-m4');
-      if (badge4) {
-        badge4.textContent = '★ SIAP DIEVALUASI';
-        badge4.classList.add('done');
-      }
+  });
+
+  // Jika baru kembali dari submit form player, langsung buka halaman intro + daftar planner
+  try {
+    if (sessionStorage.getItem(INTRO_KEY) === '1') {
+      openIntro(true);
     }
   } catch (e) {}
 })();

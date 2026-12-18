@@ -1,5 +1,193 @@
+<%
+  const listPlayers = Array.isArray(players) ? players : [];
+  const caseLabel = (typeof gameMeta !== 'undefined' && gameMeta && gameMeta.caseStudy)
+    ? gameMeta.caseStudy
+    : 'NusaKirim Fulfillment';
+  const firstPlayer = listPlayers.length > 0 ? listPlayers[0] : null;
+%>
+
+<style>
+  .riso-player-section {
+    margin: 2rem 0;
+    padding: 1.5rem;
+    background: #FFFBF0;
+    border: 3px solid #1D2B64;
+    border-radius: 18px;
+    box-shadow: 6px 6px 0 #1D2B64;
+  }
+  .riso-player-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .riso-player-count {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 0.3rem 0.75rem;
+    background: #F5B700;
+    color: #1D2B64;
+    border: 2.5px solid #1D2B64;
+    border-radius: 999px;
+  }
+  .riso-player-create {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr auto;
+    gap: 0.75rem;
+    align-items: end;
+    padding: 1rem;
+    background: #E3EBFF;
+    border: 2.5px solid #1D2B64;
+    border-radius: 14px;
+    margin-bottom: 1.25rem;
+  }
+  .riso-field label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #1D2B64;
+    margin-bottom: 0.3rem;
+  }
+  .riso-field input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.6rem 0.75rem;
+    font-family: inherit;
+    font-size: 0.95rem;
+    color: #1D2B64;
+    background: #FFFBF0;
+    border: 2.5px solid #1D2B64;
+    border-radius: 10px;
+  }
+  .riso-field input:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px #F5B700;
+  }
+  .riso-player-btn {
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0.62rem 1.05rem;
+    border: 2.5px solid #1D2B64;
+    border-radius: 10px;
+    box-shadow: 3px 3px 0 #1D2B64;
+    background: #F04A2B;
+    color: #FFFBF0;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+  }
+  .riso-player-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #1D2B64; }
+  .riso-player-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #1D2B64; }
+  .riso-player-btn.is-teal { background: #0F7B6C; color: #FFFBF0; }
+  .riso-player-btn.is-yellow { background: #F5B700; color: #1D2B64; }
+  .riso-player-btn.is-light { background: #FFFBF0; color: #1D2B64; }
+  .riso-player-btn.is-sm { padding: 0.4rem 0.72rem; font-size: 0.82rem; box-shadow: 2px 2px 0 #1D2B64; }
+
+  .riso-player-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 1rem;
+  }
+  .riso-player-item {
+    background: #FFFFFF;
+    border: 2.5px solid #1D2B64;
+    border-radius: 14px;
+    padding: 1rem;
+    box-shadow: 4px 4px 0 #0F7B6C;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+  .riso-player-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .riso-player-name {
+    margin: 0;
+    font-size: 1.08rem;
+    color: #1D2B64;
+    word-break: break-word;
+  }
+  .riso-player-note {
+    margin: 0.15rem 0 0;
+    font-size: 0.84rem;
+    color: #4A5578;
+    word-break: break-word;
+  }
+  .riso-player-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .riso-pbadge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.73rem;
+    font-weight: 700;
+    padding: 0.18rem 0.5rem;
+    border-radius: 6px;
+    border: 2px solid #1D2B64;
+    background: #F4F1E6;
+    color: #1D2B64;
+  }
+  .riso-pbadge.ok { background: #DCF5EE; color: #0D7465; border-color: #0D7465; }
+  .riso-pbadge.warn { background: #FFE5DF; color: #C93518; border-color: #C93518; }
+  .riso-player-missions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.4rem;
+  }
+  .riso-player-edit summary {
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #1D2B64;
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .riso-player-edit-form {
+    margin-top: 0.65rem;
+    padding-top: 0.65rem;
+    border-top: 2px dashed #1D2B64;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .riso-player-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.5rem;
+    border-top: 1.5px dashed rgba(29, 43, 100, 0.25);
+  }
+  .riso-player-empty {
+    text-align: center;
+    padding: 1.5rem 1rem;
+    border: 2.5px dashed #1D2B64;
+    border-radius: 12px;
+    color: #4A5578;
+    background: #FFF7E0;
+  }
+  @media (max-width: 720px) {
+    .riso-player-create { grid-template-columns: 1fr; }
+    .riso-player-missions { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+
 <div class="riso-home">
-  <!-- ===== LAYAR 1: START SCREEN (RATA TENGAH, GAYA DEMO #5) ===== -->
+  <!-- ===== LAYAR 1: START SCREEN ===== -->
   <section class="riso-start-card" id="homeStartScreen">
     <div class="riso-tape riso-tape-tl" aria-hidden="true"></div>
     <div class="riso-tape riso-tape-tr" aria-hidden="true"></div>
@@ -10,7 +198,7 @@
     </h1>
 
     <div class="riso-subtitle-pill">
-      NusaKirim Fulfillment: The Facility Planner Challenge
+      <%= caseLabel %>: The Facility Planner Challenge
     </div>
 
     <div class="riso-start-wrap">
@@ -20,9 +208,12 @@
     </div>
   </section>
 
-  <!-- ===== LAYAR 2: CERITA MESIN KETIK + ENGINEER RAKA + 4 MISI ===== -->
+  <!-- ===== LAYAR 2: CERITA MESIN KETIK + CRUD PLANNER + 4 MISI ===== -->
   <section class="riso-intro-screen is-hidden" id="homeIntroScreen">
-    <div class="riso-toolbar">
+    <div class="riso-toolbar" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <button type="button" class="riso-mini-btn" id="backCoverBtn" data-sound="custom">
+        ← Cover
+      </button>
       <button type="button" class="riso-mini-btn" id="skipTypeBtn" data-sound="custom">
         ⚡ Tampilkan Langsung
       </button>
@@ -73,7 +264,114 @@
       </aside>
     </div>
 
-    <!-- Bagian 4 Misi (Info saja, tanpa tombol loncat) -->
+    <!-- ===== PANEL CRUD PLANNER (PLAYERS - SQLITE) ===== -->
+    <section class="riso-player-section" id="playerSection">
+      <div class="riso-player-head">
+        <div>
+          <span class="riso-kicker">REGISTRASI & PROFIL • DATABASE</span>
+          <h2 class="riso-heading" style="margin:0.2rem 0 0;">Pilih atau Tambah Planner</h2>
+        </div>
+        <span class="riso-player-count"><%= listPlayers.length %> Planner</span>
+      </div>
+
+      <!-- CREATE PLAYER: POST /players -->
+      <form class="riso-player-create" action="/players" method="POST" data-player-form="1">
+        <div class="riso-field">
+          <label for="newPlayerName">Nama Planner *</label>
+          <input type="text" id="newPlayerName" name="name" placeholder="Contoh: Neira / Tim B10" required maxlength="80">
+        </div>
+        <div class="riso-field">
+          <label for="newPlayerNote">Catatan (opsional)</label>
+          <input type="text" id="newPlayerNote" name="note" placeholder="Contoh: Shift Pagi / Uji Layout 1" maxlength="160">
+        </div>
+        <button type="submit" class="riso-player-btn is-teal" data-sound="custom">
+          + Tambah Planner
+        </button>
+      </form>
+
+      <% if (listPlayers.length === 0) { %>
+        <div class="riso-player-empty">
+          Belum ada planner terdaftar. Tambahkan namamu di formulir atas untuk mulai Mission 1!
+        </div>
+      <% } else { %>
+        <div class="riso-player-list">
+          <% listPlayers.forEach(function(p) {
+               const atts = Array.isArray(p.attempts)
+                 ? p.attempts.slice().sort(function(a, b) {
+                     return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+                   })
+                 : [];
+               const m1 = atts.find(function(a) { return Number(a.missionId) === 1; }) || null;
+               const m2 = atts.find(function(a) { return Number(a.missionId) === 2; }) || null;
+               const m3 = atts.find(function(a) { return Number(a.missionId) === 3 && a.constraintSatisfied; })
+                       || atts.find(function(a) { return Number(a.missionId) === 3; })
+                       || null;
+          %>
+            <article class="riso-player-item">
+              <div class="riso-player-top">
+                <div>
+                  <h3 class="riso-player-name"><%= p.name %></h3>
+                  <% if (p.note) { %>
+                    <p class="riso-player-note"><%= p.note %></p>
+                  <% } else { %>
+                    <p class="riso-player-note">Tanpa catatan</p>
+                  <% } %>
+                </div>
+                <span class="riso-pbadge">#<%= p.id %></span>
+              </div>
+
+              <div class="riso-player-badges">
+                <span class="riso-pbadge <%= m1 ? 'ok' : '' %>">
+                  M1: <%= m1 ? ('LD ' + m1.loadDistanceScore) : '-' %>
+                </span>
+                <span class="riso-pbadge <%= m2 ? 'ok' : '' %>">
+                  M2: <%= m2 ? ('LD ' + m2.loadDistanceScore) : '-' %>
+                </span>
+                <span class="riso-pbadge <%= m3 ? (m3.constraintSatisfied ? 'ok' : 'warn') : '' %>">
+                  M3: <%= m3 ? ('LD ' + m3.loadDistanceScore + (m3.constraintSatisfied ? ' ✓' : ' ✗')) : '-' %>
+                </span>
+              </div>
+
+              <div class="riso-player-missions">
+                <a class="riso-player-btn is-sm" href="/players/<%= p.id %>/mission/1">M1</a>
+                <a class="riso-player-btn is-sm is-teal" href="/players/<%= p.id %>/mission/2">M2</a>
+                <a class="riso-player-btn is-sm is-yellow" href="/players/<%= p.id %>/mission/3">M3</a>
+                <a class="riso-player-btn is-sm is-light" href="/players/<%= p.id %>/results">Hasil</a>
+              </div>
+
+              <div class="riso-player-actions">
+                <details class="riso-player-edit" style="flex:1;">
+                  <summary>✎ Edit profil</summary>
+                  <!-- UPDATE PLAYER: POST /players/:id/update -->
+                  <form class="riso-player-edit-form" action="/players/<%= p.id %>/update" method="POST" data-player-form="1">
+                    <div class="riso-field">
+                      <label>Nama Baru *</label>
+                      <input type="text" name="name" value="<%= p.name %>" required maxlength="80">
+                    </div>
+                    <div class="riso-field">
+                      <label>Catatan</label>
+                      <input type="text" name="note" value="<%= p.note || '' %>" maxlength="160">
+                    </div>
+                    <button type="submit" class="riso-player-btn is-sm is-yellow" data-sound="custom">
+                      Simpan Perubahan
+                    </button>
+                  </form>
+                </details>
+
+                <!-- DELETE PLAYER: POST /players/:id/delete -->
+                <form action="/players/<%= p.id %>/delete" method="POST" data-player-form="1" data-delete-player="1" data-player-name="<%= p.name %>">
+                  <button type="submit" class="riso-player-btn is-sm is-light" style="color:#C93518;" data-sound="custom">
+                    🗑 Hapus
+                  </button>
+                </form>
+              </div>
+            </article>
+          <% }); %>
+        </div>
+      <% } %>
+    </section>
+
+    <!-- Bagian 4 Misi (Info pratinjau) -->
     <div class="riso-missions-section" id="missionsSection">
       <div class="riso-section-head">
         <span class="riso-kicker">PAPAN TANTANGAN</span>
@@ -87,7 +385,7 @@
             <span class="riso-progress-pill" id="status-m1">MISI PERTAMA</span>
           </div>
           <h3>The First Warehouse Layout</h3>
-          <p>Rancang tata letak gudang pertama NusaKirim dengan 6 area operasional utama.</p>
+          <p>Rancang tata letak gudang pertama NusaKirim dengan 6 area operasional utama (grid 2×3).</p>
         </div>
 
         <div class="riso-mission-card tilt-right card-teal" data-mission="2">
@@ -96,7 +394,7 @@
             <span class="riso-progress-pill" id="status-m2">EKSPANSI</span>
           </div>
           <h3>The Business Expansion</h3>
-          <p>Bisnis tumbuh pesat! Area gudang berkembang menjadi 9 area dengan pola aliran baru.</p>
+          <p>Bisnis tumbuh pesat! Area gudang berkembang menjadi 9 area (grid 3×3) dengan pola aliran baru.</p>
         </div>
 
         <div class="riso-mission-card tilt-left card-yellow" data-mission="3">
@@ -105,7 +403,7 @@
             <span class="riso-progress-pill" id="status-m3">ATURAN KHUSUS</span>
           </div>
           <h3>Management's Request</h3>
-          <p>Permintaan manajemen: area Dispatch wajib berada di posisi Front Center.</p>
+          <p>Permintaan manajemen: area Dispatch wajib berada di posisi baris bawah-tengah (index 7).</p>
         </div>
 
         <div class="riso-mission-card tilt-right card-cobalt" data-mission="4">
@@ -114,22 +412,28 @@
             <span class="riso-progress-pill" id="status-m4">REKAP AKHIR</span>
           </div>
           <h3>Final Operational Review</h3>
-          <p>Evaluasi seluruh keputusan tata letakmu dan lihat dampak efisiensi tiap misi.</p>
+          <p>Evaluasi seluruh keputusan tata letakmu, riwayat percobaan, dan ekspor laporan JSON.</p>
         </div>
       </div>
     </div>
 
-    <!-- Bagian Penutup Baru (Terang, Unik, Serasi Demo #5) -->
+    <!-- Bagian Penutup -->
     <div class="riso-closing" id="closingSection">
       <div class="riso-closing-stamp">SIAP BERTUGAS?</div>
       <h2 class="riso-closing-title">
         <span>Analisis dan putuskanlah.</span>
       </h2>
-      <a href="/mission/1" class="riso-cta-btn" id="goMission1Btn" data-sound="custom">
-        ★ Mulai Mission 1 Sekarang →
-      </a>
+      <% if (firstPlayer) { %>
+        <a href="/players/<%= firstPlayer.id %>/mission/1" class="riso-cta-btn" id="goMission1Btn" data-sound="custom">
+          ★ Mulai Mission 1 (<%= firstPlayer.name %>) →
+        </a>
+      <% } else { %>
+        <a href="#playerSection" class="riso-cta-btn" id="goMission1Btn" data-need-player="1" data-sound="custom">
+          ★ Tambah Planner &amp; Mulai Mission 1 →
+        </a>
+      <% } %>
     </div>
   </section>
 </div>
 
-<script src="/js/home.js?v=3"></script>
+<script src="/js/home.js?v=4"></script>
