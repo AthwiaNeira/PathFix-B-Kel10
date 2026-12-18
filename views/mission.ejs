@@ -189,14 +189,32 @@
   .game-layout {
     align-items: start;
   }
-  @media (min-width: 960px) {
+   @media (min-width: 960px) {
     .raka-panel {
       position: sticky !important;
-      top: 84px !important;
+      top: 80px !important;
       align-self: start !important;
-      max-height: calc(100vh - 104px);
+      max-height: calc(100vh - 96px) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+    }
+    .raka-panel .raka-head,
+    .raka-panel .quick-label,
+    .raka-panel .quick,
+    .raka-panel .btn-hint {
+      flex-shrink: 0 !important;
+    }
+    .raka-panel .chat {
+      flex: 1 1 auto !important;
+      height: auto !important;
+      min-height: 140px !important;
+      max-height: none !important;
+      overflow-y: auto !important;
     }
   }
+    
 </style>
 
 <div class="mission-nav-bar">
@@ -221,7 +239,7 @@
   <div class="game-main">
 
     <!-- BRIEFING -->
-    <section class="card briefing-card deco-card">
+    <sect@mediaion class="card briefing-card deco-card">
       <div class="card-tape card-tape-teal" aria-hidden="true"></div>
       <div class="section-banner banner-teal">
         <span class="step-tag">📋 BRIEFING MISI</span>
