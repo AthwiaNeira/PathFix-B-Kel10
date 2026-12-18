@@ -1,52 +1,135 @@
-<h1><%= gameMeta.name %> — <%= gameMeta.caseStudy %></h1>
-<p><%= gameMeta.guide.welcomeMessage %></p>
+<div class="riso-home">
+  <!-- ===== LAYAR 1: START SCREEN (RATA TENGAH, GAYA DEMO #5) ===== -->
+  <section class="riso-start-card" id="homeStartScreen">
+    <div class="riso-tape riso-tape-tl" aria-hidden="true"></div>
+    <div class="riso-tape riso-tape-tr" aria-hidden="true"></div>
 
-<h2>Tambah Pemain Baru</h2>
-<form action="/players" method="POST">
-  <input type="text" name="name" placeholder="Nama pemain" required />
-  <input type="text" name="note" placeholder="Kelas / NIM (opsional)" />
-  <button type="submit">Tambah</button>
-</form>
+    <h1 class="riso-hero-title">
+      <span class="riso-welcome-line">Welcome to</span>
+      <span class="riso-pathfix-word">PathFix</span>
+    </h1>
 
-<h2>Daftar Pemain</h2>
-<% if (players.length === 0) { %>
-  <p>Belum ada pemain terdaftar.</p>
-<% } else { %>
-  <table border="1" cellpadding="6" cellspacing="0">
-    <thead>
-      <tr>
-        <th>ID</th>
-        <th>Nama & Catatan (Edit)</th>
-        <th>Total Percobaan</th>
-        <th>Main / Hasil</th>
-        <th>Hapus</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% players.forEach((p) => { %>
-        <tr>
-          <td><%= p.id %></td>
-          <td>
-            <form action="/players/<%= p.id %>/update" method="POST">
-              <input type="text" name="name" value="<%= p.name %>" required />
-              <input type="text" name="note" value="<%= p.note %>" />
-              <button type="submit">Simpan</button>
-            </form>
-          </td>
-          <td><%= p.attempts ? p.attempts.length : 0 %></td>
-          <td>
-            <a href="/players/<%= p.id %>/mission/1">M1</a> |
-            <a href="/players/<%= p.id %>/mission/2">M2</a> |
-            <a href="/players/<%= p.id %>/mission/3">M3</a> |
-            <a href="/players/<%= p.id %>/results">Results (M4)</a>
-          </td>
-          <td>
-            <form action="/players/<%= p.id %>/delete" method="POST">
-              <button type="submit">Hapus</button>
-            </form>
-          </td>
-        </tr>
-      <% }) %>
-    </tbody>
-  </table>
-<% } %>
+    <div class="riso-subtitle-pill">
+      NusaKirim Fulfillment: The Facility Planner Challenge
+    </div>
+
+    <div class="riso-start-wrap">
+      <button type="button" class="riso-start-btn" id="startGameBtn" data-sound="custom">
+        ★ START ★
+      </button>
+    </div>
+  </section>
+
+  <!-- ===== LAYAR 2: CERITA MESIN KETIK + ENGINEER RAKA + 4 MISI ===== -->
+  <section class="riso-intro-screen is-hidden" id="homeIntroScreen">
+    <div class="riso-toolbar">
+      <button type="button" class="riso-mini-btn" id="skipTypeBtn" data-sound="custom">
+        ⚡ Tampilkan Langsung
+      </button>
+    </div>
+
+    <div class="riso-briefing-grid">
+      <article class="riso-story-card">
+        <div class="riso-tape riso-tape-story" aria-hidden="true"></div>
+        <span class="riso-kicker">DOKUMEN ORIENTASI • NUSAKIRIM</span>
+        <h2 class="riso-heading">Selamat Datang di Fasilitas NusaKirim</h2>
+        <div class="riso-typewriter-box">
+          <p class="riso-story-text"><span id="storyText"></span><span class="riso-cursor" id="typeCursor"></span></p>
+        </div>
+      </article>
+
+      <aside class="riso-raka-card" id="rakaHomeCard" title="Klik untuk melihat tips Engineer Raka lainnya">
+        <div class="riso-raka-top">
+          <div class="riso-raka-avatar" aria-hidden="true">
+            <svg viewBox="0 0 120 120" width="82" height="82">
+              <circle cx="63" cy="63" r="49" fill="#F5B700" opacity="0.45"/>
+              <circle cx="60" cy="60" r="47" fill="#FFFBF0" stroke="#1D2B64" stroke-width="3.5"/>
+              <path d="M24 106 C26 83 40 77 60 77 C80 77 94 83 96 106 Z" fill="#F04A2B" stroke="#1D2B64" stroke-width="3"/>
+              <rect x="40" y="80" width="7" height="25" fill="#F5B700" stroke="#1D2B64" stroke-width="2"/>
+              <rect x="73" y="80" width="7" height="25" fill="#F5B700" stroke="#1D2B64" stroke-width="2"/>
+              <rect x="52" y="66" width="16" height="14" rx="4" fill="#F2C6A0" stroke="#1D2B64" stroke-width="2.5"/>
+              <circle cx="60" cy="52" r="20" fill="#F2C6A0" stroke="#1D2B64" stroke-width="3"/>
+              <rect x="45" y="47" width="12" height="9" rx="3" fill="#FFFBF0" stroke="#1D2B64" stroke-width="2.3"/>
+              <rect x="63" y="47" width="12" height="9" rx="3" fill="#FFFBF0" stroke="#1D2B64" stroke-width="2.3"/>
+              <line x1="57" y1="51" x2="63" y2="51" stroke="#1D2B64" stroke-width="2.3"/>
+              <circle cx="51" cy="51.5" r="2" fill="#1D2B64"/>
+              <circle cx="69" cy="51.5" r="2" fill="#1D2B64"/>
+              <path d="M53 62 Q60 67 67 62" fill="none" stroke="#1D2B64" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M36 42 C37 22 83 22 84 42 Z" fill="#0F7B6C" stroke="#1D2B64" stroke-width="3"/>
+              <rect x="31" y="39" width="58" height="7" rx="3.5" fill="#F5B700" stroke="#1D2B64" stroke-width="2.6"/>
+              <rect x="56" y="25" width="8" height="13" rx="2" fill="#F5B700" stroke="#1D2B64" stroke-width="2"/>
+            </svg>
+          </div>
+          <div>
+            <span class="riso-mentor-tag">MENTOR LAPANGAN</span>
+            <h3 class="riso-raka-name">Engineer Raka</h3>
+            <p class="riso-raka-role">Senior Industrial Engineer</p>
+          </div>
+        </div>
+        <div class="riso-raka-bubble">
+          <p id="rakaHomeTip">Halo Planner baru! Jangan buru-buru menggeser ruangan. Baca dulu angka perpindahan material tertinggi di tabel sebelum memutuskan posisi.</p>
+        </div>
+        <div class="riso-raka-hint">👆 Klik kartu Raka untuk tips berikutnya</div>
+      </aside>
+    </div>
+
+    <!-- Bagian 4 Misi (Info saja, tanpa tombol loncat) -->
+    <div class="riso-missions-section" id="missionsSection">
+      <div class="riso-section-head">
+        <span class="riso-kicker">PAPAN TANTANGAN</span>
+        <h2 class="riso-heading">Empat Misi yang Menunggumu</h2>
+      </div>
+
+      <div class="riso-mission-grid">
+        <div class="riso-mission-card tilt-left card-coral" data-mission="1">
+          <div class="riso-mission-top">
+            <span class="riso-num">01</span>
+            <span class="riso-progress-pill" id="status-m1">MISI PERTAMA</span>
+          </div>
+          <h3>The First Warehouse Layout</h3>
+          <p>Rancang tata letak gudang pertama NusaKirim dengan 6 area operasional utama.</p>
+        </div>
+
+        <div class="riso-mission-card tilt-right card-teal" data-mission="2">
+          <div class="riso-mission-top">
+            <span class="riso-num">02</span>
+            <span class="riso-progress-pill" id="status-m2">EKSPANSI</span>
+          </div>
+          <h3>The Business Expansion</h3>
+          <p>Bisnis tumbuh pesat! Area gudang berkembang menjadi 9 area dengan pola aliran baru.</p>
+        </div>
+
+        <div class="riso-mission-card tilt-left card-yellow" data-mission="3">
+          <div class="riso-mission-top">
+            <span class="riso-num">03</span>
+            <span class="riso-progress-pill" id="status-m3">ATURAN KHUSUS</span>
+          </div>
+          <h3>Management's Request</h3>
+          <p>Permintaan manajemen: area Dispatch wajib berada di posisi Front Center.</p>
+        </div>
+
+        <div class="riso-mission-card tilt-right card-cobalt" data-mission="4">
+          <div class="riso-mission-top">
+            <span class="riso-num">04</span>
+            <span class="riso-progress-pill" id="status-m4">REKAP AKHIR</span>
+          </div>
+          <h3>Final Operational Review</h3>
+          <p>Evaluasi seluruh keputusan tata letakmu dan lihat dampak efisiensi tiap misi.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bagian Penutup Baru (Terang, Unik, Serasi Demo #5) -->
+    <div class="riso-closing" id="closingSection">
+      <div class="riso-closing-stamp">SIAP BERTUGAS?</div>
+      <h2 class="riso-closing-title">
+        <span>Analisis dan putuskanlah.</span>
+      </h2>
+      <a href="/mission/1" class="riso-cta-btn" id="goMission1Btn" data-sound="custom">
+        ★ Mulai Mission 1 Sekarang →
+      </a>
+    </div>
+  </section>
+</div>
+
+<script src="/js/home.js?v=3"></script>

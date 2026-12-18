@@ -1,68 +1,187 @@
-<h1><%= mission.title %></h1>
-<p>Pemain: <strong><%= player.name %></strong> | <a href="/players/<%= player.id %>/results">Lihat Evaluasi (M4)</a></p>
-<p><%= mission.story %></p>
-<p><strong>Tujuan:</strong> <%= mission.objective %></p>
+<div class="mission-header">
+  <span class="mission-badge">★ MISSION 0<%= mission.id %></span>
+  <h1><%= mission.title %></h1>
+</div>
 
-<% if (mission.constraint) { %>
-  <p><strong>Batasan Manajemen:</strong> <%= mission.constraint.requiredDept %> wajib di <%= mission.constraint.positionLabel %> (indeks <%= mission.constraint.positionIndex %>).</p>
-<% } %>
+<div class="game-layout">
+  <div class="game-main">
 
-<h3>Matriks Material Handling Load (<%= mission.grid.rows %>×<%= mission.grid.cols %>)</h3>
-<table border="1" cellpadding="5" cellspacing="0">
-  <thead>
-    <tr>
-      <th>Area</th>
-      <% departments.forEach((d) => { %>
-        <th><%= d.id %></th>
-      <% }) %>
-    </tr>
-  </thead>
-  <tbody>
-    <% departments.forEach((row) => { %>
-      <tr>
-        <th><%= row.id %> (<%= row.name %>)</th>
-        <% departments.forEach((col) => { %>
-          <td><%= row.id === col.id ? "-" : ((mission.flows[row.id] && mission.flows[row.id][col.id]) || 0) %></td>
-        <% }) %>
-      </tr>
-    <% }) %>
-  </tbody>
-</table>
+    <!-- BRIEFING (DEKORASI + GARIS KIRI TEAL, BUKAN OREN) -->
+    <section class="card briefing-card deco-card">
+      <div class="card-tape card-tape-teal" aria-hidden="true"></div>
+      <div class="section-banner banner-teal">
+        <span class="step-tag">📋 BRIEFING MISI</span>
+        <span class="banner-dots" aria-hidden="true">•••</span>
+      </div>
+      <div class="briefing-story-box">
+        <p><%= mission.story %></p>
+      </div>
+      <div class="briefing-objective-box">
+        <span class="obj-label">🎯 TUJUAN</span>
+        <span><%= mission.objective %></span>
+      </div>
+      <% if (mission.constraint) { %>
+        <div class="warning constraint-alert">
+          <strong>⚠️ PERMINTAAN MANAJEMEN (WAJIB):</strong>
+          Dispatch (<strong>D</strong>) WAJIB berada di slot <strong>Front Center</strong> (baris bawah, kolom tengah).
+        </div>
+      <% } %>
+    </section>
 
-<h3>Input Layout (Sementara untuk Tes Backend)</h3>
-<p>Masukkan urutan kode dipisah koma (total <%= mission.grid.rows * mission.grid.cols %> slot). Contoh M1: <code>R,Q,S,D,K,P</code> | M2: <code>R,Q,T,S,P,L,H,K,D</code> | M3: <code>R,Q,T,S,P,L,H,D,K</code></p>
-<form action="/players/<%= player.id %>/mission/<%= mission.id %>/check" method="POST">
-  <input
-    type="text"
-    name="layout"
-    size="40"
-    value="<%= currentLayout.filter((x) => x !== null).length === currentLayout.length ? currentLayout.join(',') : '' %>"
-    placeholder="R,Q,S,D,K,P"
-    required
-  />
-  <input type="hidden" name="hintsUsed" value="0" />
-  <button type="submit">Check Layout</button>
-</form>
+    <!-- AREA OPERASIONAL -->
+    <section class="card deco-card deco-cobalt">
+      <div class="section-banner banner-cobalt">
+        <span class="step-tag">TAHAP 01 • PENGENALAN AREA</span>
+        <span class="banner-dots" aria-hidden="true">✦</span>
+      </div>
+      <h2 class="deco-title">Area Operasional</h2>
+      <div class="table-wrap">
+        <table class="area-table">
+          <thead><tr><th>Kode</th><th>Area</th><th>Fungsi</th></tr></thead>
+          <tbody>
+            <% mission.departments.forEach(function (d) {
+                 var isNew = mission.newAreas.includes(d.code); %>
+              <tr class="<%= isNew ? 'row-new-area' : '' %>">
+                <td><span class="code-chip" data-code="<%= d.code %>"><%= d.code %></span></td>
+                <td>
+                  <strong><%= d.name %></strong>
+                  <% if (isNew) { %><span class="badge-new">★ BARU</span><% } %>
+                </td>
+                <td><%= d.fn %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-<% if (errorMessage) { %>
-  <p><strong>Error:</strong> <%= errorMessage %></p>
-<% } %>
+    <!-- MATRIKS BEBAN -->
+    <section class="card deco-card deco-yellow">
+      <div class="section-banner banner-yellow">
+        <span class="step-tag">TAHAP 02 • DATA PERPINDAHAN</span>
+        <span class="banner-dots" aria-hidden="true">❖</span>
+      </div>
+      <h2 class="deco-title">Material Handling Load (satu shift)</h2>
+      <p class="note">Matriks simetris: tiap pasangan area dihitung satu kali. <% if (mission.newAreas.length > 0) { %>Area bertanda <strong>★ BARU</strong> (T, L, H) disorot merah muda.<% } %></p>
+      <div class="table-wrap">
+        <table class="matrix">
+          <thead>
+            <tr>
+              <th>Dari / Ke</th>
+              <% mission.departments.forEach(function (d) { %>
+                <th class="<%= mission.newAreas.includes(d.code) ? 'new-area' : '' %>"><%= d.code %></th>
+              <% }); %>
+            </tr>
+          </thead>
+          <tbody>
+            <% mission.matrix.forEach(function (row, i) {
+                 var rowNew = mission.newAreas.includes(mission.departments[i].code); %>
+              <tr class="<%= rowNew ? 'matrix-row-new' : '' %>">
+                <th class="<%= rowNew ? 'new-area' : '' %>"><%= mission.departments[i].code %></th>
+                <% row.forEach(function (val, j) {
+                     var colNew = mission.newAreas.includes(mission.departments[j].code); %>
+                  <td class="<%= (rowNew || colNew) && i !== j ? 'cell-new-area' : '' %>"><%= i === j ? '–' : val %></td>
+                <% }); %>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-<% if (evaluation) { %>
-  <h3>Hasil Evaluasi</h3>
-  <ul>
-    <li>Status Constraint: <strong><%= evaluation.constraintStatus %></strong></li>
-    <li>Load-Distance Score: <strong><%= evaluation.loadDistanceScore %></strong> (Optimal: <%= evaluation.optimalLoadDistance %>)</li>
-    <li>Nonadjacent Load: <%= evaluation.nonadjacentLoad %> (Optimal: <%= evaluation.optimalNonadjacent %>)</li>
-    <li>Efisiensi: <%= evaluation.efficiency %>%</li>
-    <li>Smart Feedback: <%= evaluation.smartFeedback %></li>
-  </ul>
-<% } %>
+    <!-- SUSUN LAYOUT + VISUALISASI ALIRAN -->
+    <section class="card layout-card deco-card deco-coral">
+      <div class="card-tape card-tape-yellow" aria-hidden="true"></div>
+      <div class="section-banner banner-coral">
+        <span class="step-tag">TAHAP 03 • RUANG RANCANG GUDANG</span>
+        <span class="banner-dots" aria-hidden="true">★</span>
+      </div>
+      <h2 class="deco-title">Susun Layout</h2>
+      <p class="note">Geser kartu ke kotak, atau klik kartu lalu klik kotak tujuan.</p>
 
-<h3>Navigasi Mission</h3>
-<p>
-  <a href="/players/<%= player.id %>/mission/1">Mission 1</a> |
-  <a href="/players/<%= player.id %>/mission/2">Mission 2</a> |
-  <a href="/players/<%= player.id %>/mission/3">Mission 3</a> |
-  <a href="/players/<%= player.id %>/results">Mission 4 (Results)</a>
-</p>
+      <div class="grid" id="grid">
+        <% for (var s = 0; s < mission.departments.length; s++) {
+             var isFront = mission.constraint && mission.constraint.slot === s;
+             var label = mission.slotLabels ? mission.slotLabels[s] : ''; %>
+          <div class="slot <%= isFront ? 'slot-front' : '' %>" data-slot="<%= s %>">
+            <% if (label) { %><span class="slot-label"><%= label %></span><% } %>
+          </div>
+        <% } %>
+      </div>
+
+      <h3 class="pool-heading">Kartu Area</h3>
+      <div class="pool" id="pool">
+        <% mission.departments.forEach(function (d) { %>
+          <div class="dept-card" data-code="<%= d.code %>">
+            <span class="dept-code"><%= d.code %></span>
+            <span class="dept-name"><%= d.name %></span>
+          </div>
+        <% }); %>
+      </div>
+
+      <!-- VISUALISASI ALIRAN MATERIAL -->
+      <div class="live-flow-section" id="liveFlowBox"></div>
+
+      <div class="action-bar">
+        <p class="status-pill" id="status">Terisi 0 / <%= mission.departments.length %></p>
+        <div class="action-buttons">
+          <button type="button" class="btn btn-secondary" id="resetBtn" data-sound="custom">↺ Reset</button>
+          <button type="button" class="btn btn-check" id="checkBtn" data-sound="custom">★ Check Layout</button>
+        </div>
+      </div>
+
+      <div id="result"></div>
+      <div id="nextBox"></div>
+    </section>
+
+  </div>
+
+  <!-- PANEL ENGINEER RAKA (INTERAKTIF + STATUS MENGETIK) -->
+  <aside class="raka-panel">
+    <div class="raka-panel-strip" aria-hidden="true"></div>
+    <div class="raka-head">
+      <div class="raka-avatar" id="rakaAvatar" aria-hidden="true">
+        <svg viewBox="0 0 120 120" width="54" height="54">
+          <circle cx="60" cy="60" r="52" fill="#FFFBF0"/>
+          <path d="M24 106 C26 83 40 77 60 77 C80 77 94 83 96 106 Z" fill="#F04A2B" stroke="#1D2B64" stroke-width="3.2"/>
+          <rect x="40" y="80" width="7" height="25" fill="#F5B700" stroke="#1D2B64" stroke-width="2"/>
+          <rect x="73" y="80" width="7" height="25" fill="#F5B700" stroke="#1D2B64" stroke-width="2"/>
+          <rect x="52" y="66" width="16" height="14" rx="4" fill="#F2C6A0" stroke="#1D2B64" stroke-width="2.5"/>
+          <circle cx="60" cy="52" r="20" fill="#F2C6A0" stroke="#1D2B64" stroke-width="3"/>
+          <rect x="45" y="47" width="12" height="9" rx="3" fill="#FFFBF0" stroke="#1D2B64" stroke-width="2.3"/>
+          <rect x="63" y="47" width="12" height="9" rx="3" fill="#FFFBF0" stroke="#1D2B64" stroke-width="2.3"/>
+          <line x1="57" y1="51" x2="63" y2="51" stroke="#1D2B64" stroke-width="2.3"/>
+          <circle cx="51" cy="51.5" r="2" fill="#1D2B64"/>
+          <circle cx="69" cy="51.5" r="2" fill="#1D2B64"/>
+          <path d="M53 62 Q60 67 67 62" fill="none" stroke="#1D2B64" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M36 42 C37 22 83 22 84 42 Z" fill="#0F7B6C" stroke="#1D2B64" stroke-width="3"/>
+          <rect x="31" y="39" width="58" height="7" rx="3.5" fill="#F5B700" stroke="#1D2B64" stroke-width="2.6"/>
+        </svg>
+      </div>
+      <div class="raka-meta">
+        <div class="raka-name-row">
+          <strong>Engineer Raka</strong>
+          <span class="raka-badge">MENTOR</span>
+        </div>
+        <span class="raka-status" id="rakaStatus">● Siap membantu</span>
+      </div>
+    </div>
+
+    <div class="chat" id="chat"></div>
+
+    <div class="quick-label">💬 Tanyakan ke Engineer Raka:</div>
+    <div class="quick" id="quick"></div>
+    <button type="button" class="btn btn-hint" id="hintBtn" data-sound="custom">💡 Minta Hint (0/3)</button>
+  </aside>
+</div>
+
+<div id="missionInfo" hidden
+  data-id="<%= mission.id %>"
+  data-depts="<%= JSON.stringify(mission.departments) %>"
+  data-matrix="<%= JSON.stringify(mission.matrix) %>"
+  data-raka="<%= JSON.stringify(mission.raka) %>"
+  data-hints="<%= JSON.stringify(mission.hints) %>"></div>
+
+<script src="/js/progress.js?v=7"></script>
+<script src="/js/raka.js?v=7"></script>
+<script src="/js/dragdrop.js?v=7"></script>
